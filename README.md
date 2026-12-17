@@ -23,7 +23,7 @@ Do not put OAuth client secrets, Google API keys, or service account credentials
 
 ## Firebase Hosting
 
-The app has its own Firebase Hosting site, separate from the 3º DS site's Hosting URL, under the existing Google Cloud/Firebase project so it can reuse the same Calendar API and OAuth client. The new site ID is `tars-melges-2026`; its URL is `https://tars-melges-2026.web.app` after the site is created and deployed. From an authenticated Firebase CLI session, run `firebase hosting:sites:create tars-melges-2026 --project hub-3ds-site`, then `npm run deploy`. The `firebase.json`/`.firebaserc` files already route deploys to this separate Hosting site.
+TARS has its own Firebase project, `tars-5d82f`, separate from the 3º DS project. Its default Hosting URL will be `https://tars-5d82f.web.app` after the first deployment. From an authenticated Firebase CLI session, run `npm run deploy` in this repository.
 
 Add `https://tars-melges-2026.web.app` as an authorized JavaScript origin for the existing OAuth client in Google Cloud Console before testing the Calendar connection.
 

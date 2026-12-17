@@ -1,6 +1,5 @@
 {
   "hosting": {
-    "target": "tars",
     "public": "dist",
     "ignore": [
       "firebase.json",
