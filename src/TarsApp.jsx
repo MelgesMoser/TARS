@@ -1,18 +1,43 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import "./TarsApp.css";
+
+const WorkspaceModule = lazy(() => import("./WorkspaceModules.jsx"));
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 const GOOGLE_API = "https://www.googleapis.com/calendar/v3";
-const TOKEN_KEY = "3ds-google-calendar-access";
+const TOKEN_KEY = "tars-google-calendar-access";
 const MONTHS = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 const WEEKDAYS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
-const MODULES = [
-  { id: "dashboard", label: "Dashboard", icon: "grid" },
-  { id: "calendar", label: "Calendário", icon: "calendar" },
-  { id: "tasks", label: "Tarefas", icon: "check" },
-  { id: "timeline", label: "Cronograma", icon: "timeline" },
-  { id: "goals", label: "Metas", icon: "target" },
+const NAV_GROUPS = [
+  { id: "principal", label: "PRINCIPAL", items: [
+    { id: "dashboard", label: "Dashboard", icon: "grid" },
+    { id: "calendar", label: "Calendário", icon: "calendar" },
+    { id: "tasks", label: "Tarefas", icon: "check" },
+    { id: "goals", label: "Metas", icon: "target" },
+    { id: "timeline", label: "Cronograma", icon: "timeline" },
+  ] },
+  { id: "university", label: "UNIVERSIDADE", items: [
+    { id: "academics", label: "Visão acadêmica", icon: "grid" },
+    { id: "disciplines", label: "Disciplinas", icon: "book" },
+    { id: "notes", label: "Anotações", icon: "edit" },
+    { id: "materials", label: "Materiais", icon: "folder" },
+    { id: "assessments", label: "Provas e trabalhos", icon: "check" },
+    { id: "timetable", label: "Grade de aulas", icon: "calendar" },
+    { id: "study", label: "Estudos e revisões", icon: "clock" },
+    { id: "grades", label: "Notas e frequência", icon: "target" },
+  ] },
+  { id: "intelligence", label: "INTELIGÊNCIA", items: [
+    { id: "ai", label: "IA Assistente", icon: "sparkles" },
+    { id: "performance", label: "Desempenho", icon: "timeline" },
+    { id: "gamification", label: "Gamificação", icon: "target" },
+  ] },
+  { id: "system", label: "SISTEMA", items: [
+    { id: "notifications", label: "Notificações", icon: "bell" },
+    { id: "settings", label: "Configurações", icon: "edit" },
+  ] },
 ];
+const MODULES = NAV_GROUPS.flatMap((group) => group.items);
+const MODULE_LABELS = Object.fromEntries(MODULES.map(({ id, label }) => [id, label]));
 const CATEGORIES = [
   { id: "personal", label: "Pessoal", color: "violet" },
   { id: "class", label: "Aula", color: "blue" },
@@ -77,6 +102,9 @@ function Icon({ name, size = 18 }) {
     menu: <><path d="M4 7h16M4 12h16M4 17h16"/></>,
     trash: <><path d="M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3"/></>,
     edit: <><path d="m4 16-.8 4.8L8 20l11.6-11.6a2.1 2.1 0 0 0-3-3L5 17"/><path d="m14.5 6.5 3 3"/></>,
+    book: <><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 1 4 17.5z"/><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20M8 7h8m-8 4h6"/></>,
+    folder: <><path d="M3 6a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 9h18"/></>,
+    sparkles: <><path d="m12 3 1.6 5.4L19 10l-5.4 1.6L12 17l-1.6-5.4L5 10l5.4-1.6z"/><path d="m19 15 .8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></>,
   };
   return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{paths[name] || paths.grid}</svg>;
 }
@@ -116,6 +144,7 @@ export default function TarsApp({ onExit }) {
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [expandedGroups, setExpandedGroups] = useState({ principal: true });
   const [modalOpen, setModalOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState(null);
   const [search, setSearch] = useState("");
@@ -139,6 +168,32 @@ export default function TarsApp({ onExit }) {
     });
     client.requestAccessToken();
   };
+
+  useEffect(() => {
+    if (!GOOGLE_CLIENT_ID || token) return undefined;
+    let attempts = 0;
+    const timer = window.setInterval(() => {
+      attempts += 1;
+      if (!window.google?.accounts?.oauth2) {
+        if (attempts >= 20) window.clearInterval(timer);
+        return;
+      }
+      window.clearInterval(timer);
+      const client = window.google.accounts.oauth2.initTokenClient({
+        client_id: GOOGLE_CLIENT_ID,
+        scope: "https://www.googleapis.com/auth/calendar.events.owned",
+        callback: (response) => {
+          if (response.error || !response.access_token) return;
+          const saved = { accessToken: response.access_token, expiresAt: Date.now() + Number(response.expires_in || 3600) * 1000 };
+          try { sessionStorage.setItem(TOKEN_KEY, JSON.stringify(saved)); } catch { /* Mantém o token apenas em memória. */ }
+          setToken(saved.accessToken);
+        },
+        error_callback: () => {},
+      });
+      client.requestAccessToken({ prompt: "" });
+    }, 150);
+    return () => window.clearInterval(timer);
+  }, [token]);
 
   const apiRequest = useCallback(async (path, options = {}) => {
     const response = await fetch(`${GOOGLE_API}${path}`, {
@@ -258,14 +313,18 @@ export default function TarsApp({ onExit }) {
     } catch (error) { setStatus(error.message); }
   };
 
-  const openModule = (module) => { setPage(module); setMenuOpen(false); };
+  const openModule = (module) => {
+    setPage(module); setMenuOpen(false);
+    const group = NAV_GROUPS.find((item) => item.items.some((entry) => entry.id === module));
+    if (group) setExpandedGroups((current) => ({ ...current, [group.id]: true }));
+  };
   const todayEvents = upcoming.filter((event) => eventDate(event) === selectedDate);
   const calendarCells = useMemo(() => {
     const first = new Date(month.getFullYear(), month.getMonth(), 1).getDay();
     const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
     return [...Array(first).fill(null), ...Array.from({ length: days }, (_, index) => index + 1)];
   }, [month]);
-  const pageTitle = { dashboard: "Dashboard", calendar: "Calendário", tasks: "Tarefas", timeline: "Cronograma", goals: "Metas" }[page];
+  const pageTitle = MODULE_LABELS[page] || "TARS";
   const pageDescription = {
     dashboard: "Um espaço tranquilo para organizar seu dia.",
     calendar: "Acompanhe aulas, entregas e compromissos em um só lugar.",
@@ -279,13 +338,12 @@ export default function TarsApp({ onExit }) {
       {menuOpen && <button className="tars-backdrop" aria-label="Fechar navegação" onClick={() => setMenuOpen(false)} />}
       <aside className={`tars-sidebar ${menuOpen ? "open" : ""}`}>
         <button className="tars-brand" onClick={() => openModule("dashboard")} aria-label="TARS, voltar ao dashboard"><span className="brand-star">✦</span>TARS</button>
-        <div className="tars-nav-label">ESPAÇO DE TRABALHO</div>
         <nav className="tars-nav" aria-label="Módulos TARS">
-          {MODULES.map((module) => <button key={module.id} className={page === module.id ? "active" : ""} onClick={() => openModule(module)}><Icon name={module.icon}/><span>{module.label}</span></button>)}
+          {NAV_GROUPS.map((group) => <div className="tars-nav-group" key={group.id}><button className={`tars-nav-label ${expandedGroups[group.id] ? "expanded" : ""}`} aria-expanded={Boolean(expandedGroups[group.id])} onClick={() => setExpandedGroups((current) => ({ ...current, [group.id]: !current[group.id] }))}><span>{group.label}</span><Icon name="chevron" size={14}/></button>{expandedGroups[group.id] && group.items.map((module) => <button key={module.id} className={page === module.id ? "active" : ""} onClick={() => openModule(module.id)}><Icon name={module.icon}/><span>{module.label}</span></button>)}</div>)}
         </nav>
         <div className="tars-sidebar-bottom">
           <div className="tars-account"><div className="tars-avatar">✦</div><div><strong>Minha rotina</strong><span>{token ? "Google Calendar conectado" : "Agenda não conectada"}</span></div></div>
-          <button className="tars-back-site" onClick={onExit}>↗ <span>Voltar ao site do 3º DS</span></button>
+          {onExit && <button className="tars-back-site" onClick={onExit}>↗ <span>Voltar ao site do 3º DS</span></button>}
         </div>
       </aside>
 
@@ -296,12 +354,15 @@ export default function TarsApp({ onExit }) {
           <div className="tars-top-actions">
             <label className="tars-search"><Icon name="search" size={17}/><input aria-label="Buscar na agenda" placeholder="Buscar compromissos..." value={search} onChange={(e) => setSearch(e.target.value)}/><kbd>⌘ K</kbd></label>
             <button className="tars-icon-button" aria-label={theme === "light" ? "Ativar modo escuro" : "Ativar modo claro"} onClick={() => setTheme(theme === "light" ? "dark" : "light")}><Icon name={theme === "light" ? "moon" : "sun"}/></button>
-            <button className="tars-icon-button tars-notification" aria-label="Notificações"><Icon name="bell"/><span /></button>
+            <button className="tars-icon-button tars-notification" aria-label="Abrir notificações" onClick={() => openModule("notifications")}><Icon name="bell"/><span /></button>
             <div className="tars-user-dot">M</div>
           </div>
         </header>
 
         <div className="tars-content">
+          {page === "settings" || page === "ai" || page === "performance" || page === "gamification" || page === "academics" || ["disciplines", "notes", "materials", "assessments", "timetable", "study", "grades", "notifications"].includes(page)
+            ? <Suspense fallback={<div className="workspace-loading">Carregando seu espaço…</div>}><WorkspaceModule page={page} theme={theme} onThemeChange={setTheme} calendarConnected={Boolean(token)} onConnectCalendar={requestAccess} /></Suspense>
+            : <>
           <div className="tars-page-heading">
             <div><div className="tars-date-label">{formatDate(today, { weekday: "long", day: "numeric", month: "long" })}</div><h1>{page === "dashboard" ? "Olá, estudante ✨" : pageTitle}</h1><p>{pageDescription}</p></div>
             <div className="tars-heading-actions">
@@ -334,6 +395,7 @@ export default function TarsApp({ onExit }) {
           {page === "tasks" && <ListPage title="Suas tarefas" subtitle="Tarefas são salvas como compromissos no calendário conectado." events={tasks} connected={Boolean(token)} loading={loading} onConnect={requestAccess} onCreate={() => openCreate("task")} onEdit={openEdit} onDelete={deleteEvent} onToggleTask={toggleTask} emptyTitle="Nenhuma tarefa por aqui" emptyText="Adicione uma tarefa para registrá-la na sua agenda Google."/>}
           {page === "goals" && <ListPage title="Metas com prazo" subtitle="Cada meta fica vinculada à data definida na sua agenda Google." events={goals} connected={Boolean(token)} loading={loading} onConnect={requestAccess} onCreate={() => openCreate("goal")} onEdit={openEdit} onDelete={deleteEvent} onToggleTask={toggleTask} emptyTitle="Suas metas começam aqui" emptyText="Crie uma meta com data para acompanhá-la na agenda."/>}
           {page === "timeline" && <section className="tars-panel tars-list-panel"><div className="tars-panel-heading"><div><span className="tars-eyebrow">PRÓXIMOS COMPROMISSOS</span><h2>Seu cronograma</h2><p>Eventos carregados da agenda Google conectada.</p></div></div>{upcoming.length ? upcoming.map((event) => <div className="tars-date-group" key={event.id}><span className="tars-date-pill">{formatDate(eventDate(event), { weekday: "long", day: "numeric", month: "long" })}</span><EventCard event={event} onEdit={openEdit} onDelete={deleteEvent} onToggleTask={toggleTask}/></div>) : <EmptyState connected={Boolean(token)} onConnect={requestAccess} title="Sem próximos eventos"/>}</section>}
+          </>}
         </div>
       </main>
 

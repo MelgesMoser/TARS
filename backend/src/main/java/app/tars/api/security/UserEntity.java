@@ -31,6 +31,15 @@ public class UserEntity {
     @Column(name = "display_name", nullable = false, length = 120)
     private String displayName;
 
+    @Column(length = 160)
+    private String course;
+
+    @Column(length = 160)
+    private String institution;
+
+    @Column(name = "avatar_url", length = 1000)
+    private String avatarUrl;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -59,5 +68,15 @@ public class UserEntity {
     public String getEmail() { return email; }
     public String getPasswordHash() { return passwordHash; }
     public String getDisplayName() { return displayName; }
+    public String getCourse() { return course; }
+    public String getInstitution() { return institution; }
+    public String getAvatarUrl() { return avatarUrl; }
     public Instant getCreatedAt() { return createdAt; }
+
+    public void updateProfile(String displayName, String course, String institution, String avatarUrl) {
+        this.displayName = displayName.trim();
+        this.course = course == null || course.isBlank() ? null : course.trim();
+        this.institution = institution == null || institution.isBlank() ? null : institution.trim();
+        this.avatarUrl = avatarUrl == null || avatarUrl.isBlank() ? null : avatarUrl.trim();
+    }
 }

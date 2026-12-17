@@ -1,0 +1,4 @@
+ALTER TABLE users
+    ADD COLUMN course VARCHAR(160) NULL,
+    ADD COLUMN institution VARCHAR(160) NULL,
+    ADD COLUMN avatar_url VARCHAR(1000) NULL;

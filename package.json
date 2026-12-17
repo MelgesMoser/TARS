@@ -7,14 +7,24 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "deploy": "npm run build && firebase deploy --only hosting:tars --project tars-5d82f"
+    "deploy": "npm run build && firebase deploy --only hosting:tars --project tars-5d82f",
+    "deploy:rules": "firebase deploy --only firestore:rules --project tars-5d82f"
   },
   "dependencies": {
+    "@tiptap/extension-highlight": "^3.35.2",
+    "@tiptap/extension-link": "^3.35.2",
+    "@tiptap/extension-placeholder": "^3.35.2",
+    "@tiptap/extension-table": "^3.35.2",
+    "@tiptap/extension-underline": "^3.35.2",
+    "@tiptap/pm": "^3.35.2",
+    "@tiptap/react": "^3.35.2",
+    "@tiptap/starter-kit": "^3.35.2",
+    "firebase": "^13.5.1",
     "react": "19.2.4",
     "react-dom": "19.2.4"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "6.0.1",
-    "vite": "8.0.2"
+    "vite": "^8.4.4"
   }
 }

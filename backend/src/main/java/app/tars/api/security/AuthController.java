@@ -17,9 +17,11 @@ public class AuthController {
     private static final String COOKIE = "tars_refresh";
     private final AuthService auth;
     private final boolean production;
+    private final long refreshDays;
 
-    public AuthController(AuthService auth, @Value("${spring.profiles.active:}") String profile) {
-        this.auth = auth; this.production = profile.contains("prod");
+    public AuthController(AuthService auth, @Value("${spring.profiles.active:}") String profile,
+                          @Value("${tars.security.jwt.refresh-token-days}") long refreshDays) {
+        this.auth = auth; this.production = profile.contains("prod"); this.refreshDays = refreshDays;
     }
 
     @PostMapping("/register")
@@ -44,7 +46,7 @@ public class AuthController {
     }
 
     private AuthResponse writeSession(AuthService.IssuedSession issued, HttpServletResponse response) {
-        response.addHeader(HttpHeaders.SET_COOKIE, cookie(issued.refreshToken(), -1).toString());
+        response.addHeader(HttpHeaders.SET_COOKIE, cookie(issued.refreshToken(), refreshDays * 24 * 60 * 60).toString());
         return issued.response();
     }
 

@@ -23,13 +23,17 @@ Do not put OAuth client secrets, Google API keys, or service account credentials
 
 ## Firebase Hosting
 
-TARS uses the separate Firebase project `tars-5d82f`, with the clean Hosting site ID `tars-universidade`. The intended public address is `https://tars-universidade.web.app`; Firebase must create the Hosting site and receive the first deployment before that address works. The current Firebase CLI session needs to be authenticated to complete this step. Once it is, run `firebase hosting:sites:create tars-universidade --project tars-5d82f` and `npm run deploy`.
+TARS uses the separate Firebase project `tars-5d82f` and the clean Hosting site ID `tars-universidade`. Its public address is `https://tars-universidade.web.app`. Deploy with `npm run deploy` from an authenticated Firebase CLI session.
 
-After deployment, add `https://tars-universidade.web.app` as an authorized JavaScript origin for the Google OAuth client.
+Add `https://tars-universidade.web.app` and your local development origin (usually `http://localhost:5173`) as authorized JavaScript origins for the Google OAuth client. The current public Google client ID belongs to Google Cloud project `35559097576`; enable Calendar API and manage its OAuth test users in that project.
+
+## Firebase data sync
+
+Some early workspace modules still use local browser storage with optional private Firestore synchronization. The current authentication, profile, semester, discipline, and rich note paths are moving to the Spring Boot API and MySQL; that API still needs to be deployed and pointed to with `VITE_API_BASE_URL` before those modules can work on the public site.
 
 ## API progress
 
-`backend/` contains the initial Spring Boot API foundation: MySQL/Flyway configuration, password-hashed registration and login, short-lived signed access tokens, and rotating HttpOnly refresh-token cookies. The backend has not yet been connected to the React screens or deployed. Configure `TARS_DATABASE_URL`, `TARS_DATABASE_USER`, `TARS_DATABASE_PASSWORD`, `TARS_JWT_SECRET` (at least 32 bytes), and `TARS_ALLOWED_ORIGINS` before running it. Use the Maven build in `backend/pom.xml` after Maven Central is reachable from the development environment.
+`backend/` contains the Spring Boot API for account registration and login, profile, semester and discipline management, and versioned rich notes. It uses MySQL, Flyway, BCrypt password hashes, short-lived signed access tokens, and rotating HttpOnly refresh-token cookies. The account, discipline, and note screens consume this API. The API has not been deployed yet. Configure `TARS_DATABASE_URL`, `TARS_DATABASE_USER`, `TARS_DATABASE_PASSWORD`, `TARS_JWT_SECRET` (at least 32 bytes), and `TARS_ALLOWED_ORIGINS` before running it. In this environment, Maven can use Windows' trusted roots with `MAVEN_OPTS='-Djavax.net.ssl.trustStore=NONE -Djavax.net.ssl.trustStoreType=Windows-ROOT'`.
 
 ## Product roadmap
 

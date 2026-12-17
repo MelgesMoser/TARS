@@ -1,0 +1,24 @@
+.tars-rich-editor { overflow: hidden; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+.tars-editor-toolbar { min-height: 46px; padding: 7px; border-bottom: 1px solid var(--border); display: flex; flex-wrap: wrap; align-items: center; gap: 4px; background: var(--surface-soft); }
+.tars-editor-toolbar button { min-height: 31px; padding: 0 9px; border: 0; border-radius: 8px; color: var(--muted); background: transparent; font: 600 10px/1 'DM Sans',sans-serif; cursor: pointer; }
+.tars-editor-toolbar button:hover, .tars-editor-toolbar button.active { color: var(--pink-strong); background: var(--pink-soft); }
+.tars-editor-toolbar > span { width: 1px; height: 22px; margin: 0 4px; background: var(--border); }
+.tars-editor-content { min-height: 290px; max-height: 62vh; overflow-y: auto; padding: 18px 20px; color: var(--ink); }
+.tars-editor-content .tiptap { min-height: 250px; outline: none; font-size: 14px; line-height: 1.8; overflow-wrap: anywhere; }
+.tars-editor-content .tiptap > * + * { margin-top: .75em; }
+.tars-editor-content .tiptap h2, .tars-editor-content .tiptap h3 { font-family: 'Manrope',sans-serif; line-height: 1.35; }
+.tars-editor-content .tiptap h2 { font-size: 22px; }.tars-editor-content .tiptap h3 { font-size: 18px; }
+.tars-editor-content .tiptap ul, .tars-editor-content .tiptap ol { padding-left: 1.6rem; }
+.tars-editor-content .tiptap li p { margin: .15em 0; }
+.tars-editor-content .tiptap blockquote { padding-left: 14px; border-left: 3px solid var(--purple); color: var(--muted); }
+.tars-editor-content .tiptap code { padding: .12em .35em; border-radius: 5px; background: var(--surface-soft); font-size: .9em; }
+.tars-editor-content .tiptap pre { padding: 12px; overflow-x: auto; border-radius: 10px; color: var(--ink); background: var(--surface-soft); }
+.tars-editor-content .tiptap pre code { padding: 0; background: transparent; }
+.tars-editor-content .tiptap a { color: var(--pink-strong); text-decoration: underline; }
+.tars-editor-content .tiptap mark { padding: .08em .16em; border-radius: 3px; background: var(--pink-soft); }
+.tars-editor-content .tiptap table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.tars-editor-content .tiptap th, .tars-editor-content .tiptap td { min-width: 70px; padding: 7px 9px; border: 1px solid var(--border); vertical-align: top; }
+.tars-editor-content .tiptap th { background: var(--surface-soft); font-weight: 700; }
+.tars-editor-content .tiptap p.is-editor-empty:first-child::before { height: 0; color: var(--muted); content: attr(data-placeholder); float: left; pointer-events: none; }
+.tars-editor-loading { padding: 20px; color: var(--muted); }
+@media (max-width: 620px) { .tars-editor-toolbar button { min-height: 34px; padding: 0 7px; }.tars-editor-content { min-height: 230px; padding: 14px; } }
