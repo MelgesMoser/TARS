@@ -7,19 +7,23 @@ const STORAGE_KEY = "tars-workspace-data-v1";
 const API_ROOT = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
 const EMPTY_NOTE = { type: "doc", content: [{ type: "paragraph" }] };
 const TarsRichTextEditor = lazy(() => import("./TarsRichTextEditor.jsx"));
+const ASSESSMENT_KINDS = { Prova: "EXAM", Trabalho: "WORK", Exercício: "EXERCISE", Projeto: "PROJECT", Leitura: "READING", Outro: "OTHER" };
+const ASSESSMENT_STATUSES = { Planejada: "PLANNED", "Em andamento": "IN_PROGRESS", Concluída: "COMPLETED", Cancelada: "CANCELLED" };
+const ASSESSMENT_PRIORITIES = { Baixa: "LOW", "Média": "MEDIUM", Alta: "HIGH" };
+const assessmentFromApi = (row) => ({ id: row.id, name: row.title, kind: Object.keys(ASSESSMENT_KINDS).find((key) => ASSESSMENT_KINDS[key] === row.kind) || "Outro", subject: row.disciplineName || "", disciplineId: row.disciplineId || "", description: row.description || "", date: row.dueDate || "", time: row.dueTime || "", weight: row.weight ?? "", grade: row.grade ?? "", gradeScale: row.gradeScale ?? "", contents: row.contents || "", status: Object.keys(ASSESSMENT_STATUSES).find((key) => ASSESSMENT_STATUSES[key] === row.status) || "Planejada", priority: Object.keys(ASSESSMENT_PRIORITIES).find((key) => ASSESSMENT_PRIORITIES[key] === row.priority) || "Média", archived: row.archived, updatedAt: row.updatedAt });
 const MODULES = {
   academics: { title: "Visão acadêmica", subtitle: "Resumo da sua rotina universitária.", kind: "overview" },
   disciplines: { title: "Disciplinas", subtitle: "Cadastre disciplinas, docentes e carga horária.", fields: [["name", "Disciplina", "text", true], ["professor", "Professor(a)", "text"], ["workload", "Carga horária (h)", "number"], ["color", "Cor", "color"]] },
   notes: { title: "Anotações", subtitle: "Registre conteúdos e ideias por disciplina.", fields: [["name", "Título", "text", true], ["subject", "Disciplina", "select"], ["text", "Conteúdo", "textarea", true]] },
   materials: { title: "Materiais", subtitle: "Organize links e arquivos de estudo neste navegador.", fields: [["name", "Título", "text", true], ["subject", "Disciplina", "select"], ["url", "Link (opcional)", "url"], ["file", "Arquivo (até 1,5 MB)", "file"]] },
-  assessments: { title: "Provas e trabalhos", subtitle: "Acompanhe prazos e entregas acadêmicas.", fields: [["name", "Atividade", "text", true], ["subject", "Disciplina", "select"], ["date", "Prazo", "date"], ["status", "Situação", "select", false, ["Planejada", "Em andamento", "Concluída"]], ["weight", "Peso (%)", "number"]] },
+  assessments: { title: "Provas e trabalhos", subtitle: "Acompanhe prazos, conteúdos e resultados das atividades.", fields: [["name", "Atividade", "text", true], ["kind", "Tipo", "select", true, ["Prova", "Trabalho", "Exercício", "Projeto", "Leitura", "Outro"]], ["subject", "Disciplina", "select"], ["date", "Prazo", "date"], ["time", "Horário", "time"], ["contents", "Conteúdos cobrados", "textarea"], ["weight", "Peso (%)", "number"], ["grade", "Nota", "number"], ["gradeScale", "Nota máxima", "number"], ["priority", "Prioridade", "select", true, ["Baixa", "Média", "Alta"]], ["status", "Situação", "select", true, ["Planejada", "Em andamento", "Concluída", "Cancelada"]]] },
   timetable: { title: "Grade de aulas", subtitle: "Monte sua grade semanal de aulas.", fields: [["name", "Aula", "text", true], ["subject", "Disciplina", "select", true], ["day", "Dia", "select", true, ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"]], ["start", "Início", "time"], ["end", "Término", "time"], ["location", "Local", "text"]] },
   study: { title: "Estudos e revisões", subtitle: "Registre sessões de estudo e revisões.", fields: [["name", "Tema estudado", "text", true], ["subject", "Disciplina", "select"], ["date", "Data", "date"], ["minutes", "Duração (minutos)", "number", true], ["status", "Tipo", "select", false, ["Estudo", "Revisão", "Exercícios"]]] },
-  grades: { title: "Notas e frequência", subtitle: "Acompanhe suas notas e presença por disciplina.", fields: [["subject", "Disciplina", "select", true], ["name", "Avaliação", "text"], ["grade", "Nota (0 a 10)", "number"], ["attendance", "Frequência (%)", "number"]] },
+  grades: { title: "Boletim", subtitle: "Acompanhe suas notas por disciplina e controle suas faltas.", fields: [["subject", "Disciplina", "select", true], ["name", "Avaliação", "text"], ["grade", "Nota (0 a 10)", "number"]] },
   notifications: { title: "Notificações", subtitle: "Crie lembretes locais para seus prazos.", fields: [["name", "Lembrete", "text", true], ["date", "Data", "datetime-local"], ["text", "Detalhes", "textarea"]] },
 };
 
-const emptyStore = { disciplines: [], notes: [], materials: [], assessments: [], timetable: [], study: [], grades: [], notifications: [], profile: { name: "Estudante" } };
+const emptyStore = { disciplines: [], notes: [], materials: [], assessments: [], timetable: [], study: [], grades: [], attendance: [], notifications: [], profile: { name: "Estudante" } };
 function readStore() {
   try { return { ...emptyStore, ...JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") }; }
   catch { return emptyStore; }
@@ -31,7 +35,7 @@ function Field({ field, value, onChange, subjectOptions = [] }) {
   if (type === "textarea") return <label className="workspace-field">{label}<textarea required={required} rows={5} value={value || ""} onChange={(event) => onChange(key, event.target.value)} /></label>;
   if (type === "select") { const values = options || (key === "subject" ? subjectOptions : []); return <label className="workspace-field">{label}<select required={required} value={value || ""} onChange={(event) => onChange(key, event.target.value)}><option value="">{key === "subject" ? values.length ? "Selecione a disciplina" : "Cadastre uma disciplina primeiro" : "Selecione"}</option>{values.map((option) => <option key={option}>{option}</option>)}</select></label>; }
   if (type === "file") return <label className="workspace-field">{label}<input type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.png,.jpg,.jpeg" onChange={(event) => onChange(key, event.target.files?.[0] || null)} /></label>;
-  return <label className="workspace-field">{label}<input type={type} required={required} min={type === "number" ? 0 : undefined} max={key === "grade" ? 10 : key === "attendance" ? 100 : undefined} step={type === "number" ? "any" : undefined} value={value || ""} onChange={(event) => onChange(key, event.target.value)} /></label>;
+  return <label className="workspace-field">{label}<input type={type} required={required} min={key === "gradeScale" ? 0.01 : type === "number" ? 0 : undefined} max={key === "attendance" || key === "weight" ? 100 : undefined} step={type === "number" ? "any" : undefined} value={value || ""} onChange={(event) => onChange(key, event.target.value)} /></label>;
 }
 
 export default function WorkspaceModule({ page, theme, onThemeChange, calendarConnected, onConnectCalendar }) {
@@ -52,6 +56,8 @@ export default function WorkspaceModule({ page, theme, onThemeChange, calendarCo
   const [remoteDisciplines, setRemoteDisciplines] = useState([]);
   const [remoteSemesters, setRemoteSemesters] = useState([]);
   const [remoteNotes, setRemoteNotes] = useState([]);
+  const [remoteAssessments, setRemoteAssessments] = useState([]);
+  const [assessmentsArchived, setAssessmentsArchived] = useState(false);
   const [semesterId, setSemesterId] = useState("");
   const [remoteEditing, setRemoteEditing] = useState(null);
   const [remoteFormOpen, setRemoteFormOpen] = useState(false);
@@ -84,15 +90,16 @@ export default function WorkspaceModule({ page, theme, onThemeChange, calendarCo
   }, [store, localMode]);
 
   useEffect(() => {
+    if (localMode) { setAuthPending(false); return undefined; }
     let active = true;
     fetch(`${API_ROOT}/api/auth/refresh`, { method: "POST", credentials: "include" })
-      .then(async (response) => response.ok ? response.json() : null)
+      .then(async (response) => response.ok && response.headers.get("content-type")?.includes("application/json") ? response.json() : null)
       .then((session) => session?.accessToken ? session : null)
       .then((session) => { if (active && session) { setApiToken(session.accessToken); setApiUser(session.user); } })
-      .catch(() => { if (active) setAuthError("Não foi possível acessar o servidor do TARS."); })
+      .catch(() => { if (active) setAuthError("A API do TARS ainda não está conectada ou está indisponível."); })
       .finally(() => { if (active) setAuthPending(false); });
     return () => { active = false; };
-  }, []);
+  }, [localMode]);
 
   const apiRequest = useCallback(async (path, options = {}) => {
     const send = (token) => fetch(`${API_ROOT}${path}`, {
@@ -112,7 +119,9 @@ export default function WorkspaceModule({ page, theme, onThemeChange, calendarCo
       const detail = await response.json().catch(() => ({}));
       throw new Error(detail.detail || detail.message || "Não foi possível salvar seus dados.");
     }
-    return response.status === 204 ? null : response.json();
+    if (response.status === 204) return null;
+    if (!response.headers.get("content-type")?.includes("application/json")) throw new Error("A API do TARS ainda não está conectada a este site.");
+    return response.json();
   }, [apiToken]);
 
   useEffect(() => {
@@ -123,6 +132,18 @@ export default function WorkspaceModule({ page, theme, onThemeChange, calendarCo
       .catch((error) => { if (active) setRemoteError(error.message); });
     return () => { active = false; };
   }, [apiToken, apiRequest]);
+
+  useEffect(() => {
+    if (!apiToken || !(page === "assessments" || (page === "disciplines" && selectedDisciplineId))) return undefined;
+    let active = true;
+    setRemoteLoading(true); setRemoteError("");
+    const query = page === "assessments" ? "?includeArchived=true" : `?disciplineId=${encodeURIComponent(selectedDisciplineId)}&includeArchived=true`;
+    apiRequest(`/api/assessments${query}`)
+      .then((rows) => { if (active) setRemoteAssessments(rows.map(assessmentFromApi)); })
+      .catch((error) => { if (active) setRemoteError(error.message); })
+      .finally(() => { if (active) setRemoteLoading(false); });
+    return () => { active = false; };
+  }, [apiToken, apiRequest, page, selectedDisciplineId]);
 
   useEffect(() => {
     if (!apiToken || !(page === "notes" || (page === "disciplines" && selectedDisciplineId))) return undefined;
@@ -180,29 +201,55 @@ export default function WorkspaceModule({ page, theme, onThemeChange, calendarCo
     return () => window.clearInterval(timer);
   }, [store.notifications]);
 
-  const disciplines = store.disciplines || [];
-  const subjectOptions = localMode
-    ? disciplines.map((item) => item.name).filter(Boolean).sort((a, b) => a.localeCompare(b, "pt-BR"))
-    : remoteDisciplines.filter((item) => !item.archived).map((item) => item.name).filter(Boolean).sort((a, b) => a.localeCompare(b, "pt-BR"));
-  const selectedDiscipline = (localMode ? disciplines : remoteDisciplines).find((item) => item.id === selectedDisciplineId) || null;
-  const allItems = ["notes", "materials", "assessments", "timetable", "study", "grades", "notifications"].flatMap((key) => (store[key] || []).map((item) => ({ ...item, _kind: key })));
+  const storedDisciplines = store.disciplines || [];
+  const disciplines = localMode || !apiToken ? storedDisciplines : remoteDisciplines.filter((item) => !item.archived || item.id === selectedDisciplineId);
+  const subjectOptions = disciplines.map((item) => item.name).filter(Boolean).sort((a, b) => a.localeCompare(b, "pt-BR"));
+  const selectedDiscipline = disciplines.find((item) => item.id === selectedDisciplineId) || null;
+  const allItems = ["notes", "materials", "assessments", "timetable", "study", "grades", "attendance", "notifications"].flatMap((key) => (store[key] || []).map((item) => ({ ...item, _kind: key })));
   const totalStudyMinutes = (store.study || []).reduce((sum, item) => sum + (Number(item.minutes) || 0), 0);
   const gradeRows = (store.grades || []).filter((item) => item.grade !== "");
-  const attendanceRows = (store.grades || []).filter((item) => item.attendance !== "");
+  const attendanceRows = store.attendance || [];
   const average = gradeRows.length ? gradeRows.reduce((sum, item) => sum + Number(item.grade), 0) / gradeRows.length : null;
-  const averageAttendance = attendanceRows.length ? attendanceRows.reduce((sum, item) => sum + Number(item.attendance), 0) / attendanceRows.length : null;
+  const attendanceClasses = attendanceRows.reduce((sum, item) => sum + (Number(item.classesHeld) || 0), 0);
+  const attendanceAbsences = attendanceRows.reduce((sum, item) => sum + (Number(item.absences) || 0), 0);
+  const averageAttendance = attendanceClasses ? Math.max(0, (attendanceClasses - attendanceAbsences) / attendanceClasses * 100) : null;
   const pageTitle = MODULES[page]?.title;
 
   const openNew = () => {
     setEditing(null);
     const now = new Date();
     const localDate = new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, page === "notifications" ? 16 : 10);
-    setForm({ date: localDate, status: "Planejada", color: "#a78bfa" }); setMessage("");
+    setForm({ date: localDate, status: "Planejada", kind: "Prova", priority: "Média", color: "#a78bfa" }); setMessage("");
   };
   const openEdit = (item) => { setEditing(item.id); setForm(Object.fromEntries(Object.entries(item).filter(([key]) => !key.startsWith("_")))); setMessage(""); };
   const updateField = (key, value) => setForm((current) => ({ ...current, [key]: value }));
   const save = async (event, targetPage = page) => {
     event.preventDefault();
+    if (targetPage === "assessments" && !localMode) {
+      const discipline = remoteDisciplines.find((item) => item.id === form.disciplineId || item.name === form.subject);
+      const payload = {
+        title: form.name,
+        kind: ASSESSMENT_KINDS[form.kind] || "OTHER",
+        description: form.description || null,
+        dueDate: form.date || null,
+        dueTime: form.time || null,
+        weight: form.weight === "" || form.weight == null ? null : Number(form.weight),
+        grade: form.grade === "" || form.grade == null ? null : Number(form.grade),
+        gradeScale: form.gradeScale === "" || form.gradeScale == null ? null : Number(form.gradeScale),
+        contents: form.contents || null,
+        status: ASSESSMENT_STATUSES[form.status] || "PLANNED",
+        priority: ASSESSMENT_PRIORITIES[form.priority] || "MEDIUM",
+        disciplineId: discipline?.id || null,
+      };
+      setRemoteError("");
+      try {
+        const row = await apiRequest(editing ? `/api/assessments/${editing}` : "/api/assessments", { method: editing ? "PUT" : "POST", body: JSON.stringify(payload) });
+        const mapped = assessmentFromApi(row);
+        setRemoteAssessments((current) => editing ? current.map((item) => item.id === mapped.id ? mapped : item) : [...current, mapped].sort((a, b) => (a.date || "").localeCompare(b.date || "")));
+        setForm({}); setEditing(null); setMessage("Avaliação salva na sua conta.");
+      } catch (error) { setRemoteError(error.message); }
+      return;
+    }
     const payload = { ...form, id: editing || id(), updatedAt: new Date().toISOString() };
     const file = form.file;
     if (file instanceof File) {
@@ -216,9 +263,20 @@ export default function WorkspaceModule({ page, theme, onThemeChange, calendarCo
     setStore((current) => ({ ...current, [targetPage]: editing ? rows.map((row) => row.id === editing ? payload : row) : [payload, ...rows] }));
     setForm({}); setEditing(null); setMessage("Salvo neste dispositivo.");
   };
-  const remove = (key, item) => {
+  const remove = async (key, item) => {
     if (!window.confirm(`Excluir “${item.name || item.title || "este registro"}”?`)) return;
+    if (key === "assessments" && !localMode) {
+      try { await apiRequest(`/api/assessments/${item.id}`, { method: "DELETE" }); setRemoteAssessments((current) => current.filter((row) => row.id !== item.id)); }
+      catch (error) { setRemoteError(error.message); }
+      return;
+    }
     setStore((current) => ({ ...current, [key]: (current[key] || []).filter((row) => row.id !== item.id) }));
+  };
+  const archiveAssessment = async (item) => {
+    try {
+      const updated = await apiRequest(`/api/assessments/${item.id}/archive?value=${!item.archived}`, { method: "PATCH" });
+      setRemoteAssessments((current) => current.map((row) => row.id === updated.id ? assessmentFromApi(updated) : row));
+    } catch (error) { setRemoteError(error.message); }
   };
   const exportData = () => {
     const blob = new Blob([JSON.stringify(store, null, 2)], { type: "application/json" });
@@ -306,6 +364,13 @@ export default function WorkspaceModule({ page, theme, onThemeChange, calendarCo
     noteEditorRef.current = draft; setNoteEditor(draft); setNoteSaveState("saving"); setRemoteError("");
     window.clearTimeout(noteSaveTimer.current); noteSaveTimer.current = window.setTimeout(() => saveNoteDraft(), 850);
   };
+  const openNewAssessmentFor = (discipline) => {
+    const now = new Date();
+    const date = new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+    setEditing(null);
+    setForm({ name: "", subject: discipline.name, disciplineId: discipline.id, date, kind: "Prova", priority: "Média", status: "Planejada" });
+    setDetailTab("assessments");
+  };
   const openNote = (note) => { const draft = { ...note, dirty: false }; noteEditorRef.current = draft; setNoteEditor(draft); setNoteSaveState("saved"); };
   const saveLocalNote = () => {
     if (!noteEditor) return;
@@ -337,7 +402,7 @@ export default function WorkspaceModule({ page, theme, onThemeChange, calendarCo
     setAssistantAnswer(`Roteiro para “${topic}”:\n1. Separe 25 minutos para revisar os conceitos principais.\n2. Faça 5 exercícios ou perguntas sem consultar o material.\n3. Anote suas dúvidas e revise novamente amanhã.\n\n${related.length ? `Encontrei ${related.length} anotação(ões), material(is) ou atividade(s) relacionada(s) nos seus dados.` : "Ainda não encontrei conteúdo relacionado nos seus registros."}${upcoming ? `\n\nSeu próximo prazo é “${upcoming.name}”, em ${upcoming.date}.` : ""}`);
   };
 
-  if (!localMode && ["disciplines", "notes"].includes(page) && !apiToken) return <section className="workspace-page">
+  if (!localMode && ["disciplines", "notes", "assessments"].includes(page) && !apiToken) return <section className="workspace-page">
     <header className="workspace-heading"><div><span className="workspace-eyebrow">CONTA TARS</span><h2>{authMode === "register" ? "Crie seu espaço" : "Entre no TARS"}</h2><p>Use sua conta para manter disciplinas e anotações sincronizadas com segurança.</p></div></header>
     {authPending ? <div className="workspace-card"><p>Verificando sua sessão…</p></div> : <form className="workspace-form tars-auth-form" onSubmit={submitAuth}>
       {authMode === "register" && <label className="workspace-field">Seu nome<input autoComplete="name" required minLength={2} maxLength={120} value={authForm.displayName} onChange={(event) => setAuthForm({ ...authForm, displayName: event.target.value })} /></label>}
@@ -356,15 +421,16 @@ export default function WorkspaceModule({ page, theme, onThemeChange, calendarCo
     const currentDisciplines = remoteDisciplines.filter((item) => item.semesterId === semesterId);
     const selected = remoteDisciplines.find((item) => item.id === selectedDisciplineId) || null;
     const disciplineNotes = remoteNotes.filter((note) => !note.archived && note.disciplineId === selectedDisciplineId);
+    const disciplineAssessments = remoteAssessments.filter((item) => item.disciplineId === selectedDisciplineId);
     if (selected) return <section className="workspace-page">
       <header className="workspace-heading discipline-detail-heading"><div className="discipline-detail-title"><span className="workspace-discipline-large-mark" style={{ background: selected.color || "#BA74EB" }} /><div><span className="workspace-eyebrow">{remoteSemesters.find((item) => item.id === selected.semesterId)?.name || "SEMESTRE"}</span><h2>{selected.name}</h2><p>{selected.professor || "Professor não informado"}{selected.workloadHours ? ` · ${selected.workloadHours}h` : ""}{selected.location ? ` · ${selected.location}` : ""}</p></div></div><div className="workspace-actions compact-actions"><button className="tars-button subtle" onClick={() => setSelectedDisciplineId(null)}>← Todas as disciplinas</button><button className="tars-button subtle" onClick={() => { setRemoteEditing(selected.id); setRemoteFormOpen(true); setRemoteForm({ ...selected, workloadHours: selected.workloadHours || "" }); }}>Editar</button><button className="tars-button subtle" onClick={() => archiveDiscipline(selected)}>{selected.archived ? "Restaurar" : "Arquivar"}</button></div></header>
       {remoteError && <p className="workspace-message error" role="alert">{remoteError}</p>}
-      <nav className="workspace-discipline-tabs" aria-label="Conteúdo da disciplina"><button className={detailTab === "overview" ? "active" : ""} onClick={() => setDetailTab("overview")}>Visão geral</button><button className={detailTab === "notes" ? "active" : ""} onClick={() => setDetailTab("notes")}>Anotações <small>{disciplineNotes.length}</small></button></nav>
+      <nav className="workspace-discipline-tabs" aria-label="Conteúdo da disciplina"><button className={detailTab === "overview" ? "active" : ""} onClick={() => setDetailTab("overview")}>Visão geral</button><button className={detailTab === "notes" ? "active" : ""} onClick={() => setDetailTab("notes")}>Anotações <small>{disciplineNotes.length}</small></button><button className={detailTab === "assessments" ? "active" : ""} onClick={() => setDetailTab("assessments")}>Avaliações <small>{disciplineAssessments.length}</small></button></nav>
       {remoteFormOpen && <DisciplineForm form={remoteForm} semesters={remoteSemesters.filter((item) => item.status === "ACTIVE")} onChange={(key, value) => setRemoteForm((current) => ({ ...current, [key]: value }))} onSubmit={submitDiscipline} onCancel={() => { setRemoteEditing(null); setRemoteFormOpen(false); setRemoteForm({}); }} editing={Boolean(remoteEditing)} />}
-      {detailTab === "overview" ? <div className="workspace-grid"><article className="workspace-card"><span className="workspace-eyebrow">SOBRE A DISCIPLINA</span><h3>{selected.name}</h3><p>{selected.description || "Adicione uma descrição para guardar as informações importantes desta matéria."}</p>{selected.objectives && <p><strong>Objetivos:</strong> {selected.objectives}</p>}<div className="workspace-record-meta">{selected.professor && <span>Professora(o): {selected.professor}</span>}{selected.workloadHours && <span>Carga horária: {selected.workloadHours} horas</span>}{selected.location && <span>Sala: {selected.location}</span>}</div></article><article className="workspace-card"><span className="workspace-eyebrow">CADERNO</span><h3>{disciplineNotes.length} {disciplineNotes.length === 1 ? "anotação" : "anotações"}</h3><p>As anotações desta matéria ficam sincronizadas com sua conta TARS.</p><button className="tars-button primary" onClick={() => { setDetailTab("notes"); openNewNote(selected.id); }}>＋ Nova anotação</button></article></div> : <>
+      {detailTab === "overview" ? <div className="workspace-grid"><article className="workspace-card"><span className="workspace-eyebrow">SOBRE A DISCIPLINA</span><h3>{selected.name}</h3><p>{selected.description || "Adicione uma descrição para guardar as informações importantes desta matéria."}</p>{selected.objectives && <p><strong>Objetivos:</strong> {selected.objectives}</p>}<div className="workspace-record-meta">{selected.professor && <span>Professora(o): {selected.professor}</span>}{selected.workloadHours && <span>Carga horária: {selected.workloadHours} horas</span>}{selected.location && <span>Sala: {selected.location}</span>}</div></article><article className="workspace-card"><span className="workspace-eyebrow">CADERNO</span><h3>{disciplineNotes.length} {disciplineNotes.length === 1 ? "anotação" : "anotações"}</h3><p>As anotações desta matéria ficam sincronizadas com sua conta TARS.</p><button className="tars-button primary" onClick={() => { setDetailTab("notes"); openNewNote(selected.id); }}>＋ Nova anotação</button></article></div> : detailTab === "notes" ? <>
         <div className="workspace-section-heading"><div><h3>Anotações</h3><p>Notas vinculadas a {selected.name}.</p></div>{!noteEditor && <button className="tars-button primary" onClick={() => openNewNote(selected.id)}>＋ Nova anotação</button>}</div>
         {noteEditor ? <article className="workspace-card workspace-note-editor"><div className="workspace-note-top"><label className="workspace-field">Título<input autoFocus maxLength={200} value={noteEditor.title} onChange={(event) => updateNoteDraft({ title: event.target.value })} placeholder="Título da anotação" /></label><div className={`workspace-save-state ${noteSaveState}`}>{noteSaveState === "saving" ? "Salvando…" : noteSaveState === "error" ? "Erro ao salvar" : "Salvo na sua conta"}</div></div><label className="workspace-field">Tags<input value={(noteEditor.tags || []).join(", ")} onChange={(event) => updateNoteDraft({ tags: event.target.value.split(",").map((tag) => tag.trim()).filter(Boolean).slice(0, 30) })} placeholder="Ex.: prova, revisão" /></label><Suspense fallback={<div className="workspace-card">Abrindo o editor…</div>}><TarsRichTextEditor content={noteEditor.content || EMPTY_NOTE} onChange={(content) => updateNoteDraft({ content })} /></Suspense><div className="workspace-actions"><button className="tars-button primary" onClick={closeNote}>Concluir</button>{noteEditor.id && <button className="tars-button subtle" onClick={() => noteAction(noteEditor, "pin", !noteEditor.pinned)}>{noteEditor.pinned ? "Desafixar" : "Fixar"}</button>}<button className="tars-button subtle" onClick={closeNote}>Voltar às anotações</button></div></article> : remoteLoading ? <p className="workspace-hint">Carregando anotações…</p> : disciplineNotes.length ? <div className="workspace-note-grid">{disciplineNotes.map((note) => <article className="workspace-card workspace-note-card" key={note.id}><div className="workspace-note-card-head"><div><span className="workspace-eyebrow">{note.pinned ? "FIXADA" : "ANOTAÇÃO"}</span><h3>{note.title}</h3></div><button className="workspace-icon-action" aria-label={note.pinned ? "Desafixar" : "Fixar"} onClick={() => noteAction(note, "pin", !note.pinned)}>{note.pinned ? "★" : "☆"}</button></div><p>{note.content?.content?.map((block) => block.content?.map((part) => part.text || "").join("") || "").join(" · ").slice(0, 180) || "Anotação vazia"}</p><div className="workspace-record-meta"><span>Atualizada {new Date(note.updatedAt).toLocaleDateString("pt-BR")}</span></div><div className="workspace-actions"><button className="tars-button subtle" onClick={() => openNote(note)}>Abrir</button><button className="tars-button subtle" onClick={() => noteAction(note, "duplicate")}>Duplicar</button><button className="tars-button subtle" onClick={() => noteAction(note, "archive", true)}>Arquivar</button></div></article>)}</div> : <div className="workspace-empty">Esta disciplina ainda não tem anotações. Comece seu caderno com os conceitos da primeira aula.</div>}
-      </>}
+        </> : <><div className="workspace-section-heading"><div><h3>Avaliações</h3><p>Provas, trabalhos e notas desta disciplina.</p></div>{!editing && !Object.keys(form).length && <button className="tars-button primary" onClick={() => openNewAssessmentFor(selected)}>＋ Nova avaliação</button>}</div>{(editing || Object.keys(form).length > 0) && <ModuleForm config={MODULES.assessments} form={form} editing={Boolean(editing)} onChange={updateField} subjectOptions={subjectOptions} onSave={(event) => save(event, "assessments")} onCancel={() => { setEditing(null); setForm({}); }} />}{remoteLoading ? <p className="workspace-hint">Carregando avaliações…</p> : <Records items={disciplineAssessments.filter((item) => !item.archived)} kind="assessments" onEdit={openEdit} onRemove={remove} onArchive={archiveAssessment} />}</>}
     </section>;
     return <section className="workspace-page">
       <header className="workspace-heading"><div><span className="workspace-eyebrow">CENTRAL UNIVERSITÁRIA</span><h2>Disciplinas</h2><p>Dados associados à sua conta e salvos no banco do TARS.</p></div><div className="workspace-actions compact-actions">{apiUser && <span className="workspace-user-chip">{apiUser.displayName}</span>}<button className="tars-button subtle" onClick={signOut}>Sair</button>{semesterId && <button className="tars-button primary" onClick={() => { setRemoteEditing(null); setRemoteFormOpen(true); setRemoteForm({ semesterId, color: "#BA74EB" }); }}>＋ Nova disciplina</button>}</div></header>
@@ -409,7 +475,7 @@ export default function WorkspaceModule({ page, theme, onThemeChange, calendarCo
     </article><p className="workspace-hint">Este assistente organiza um roteiro no próprio navegador; ele ainda não usa um modelo de IA conectado à internet.</p>
   </section>;
 
-  if (page === "performance") return <section className="workspace-page"><header className="workspace-heading"><div><h2>Desempenho</h2><p>Indicadores calculados a partir dos seus registros acadêmicos.</p></div></header><div className="workspace-metrics"><Metric label="Média registrada" value={average === null ? "—" : average.toFixed(1).replace(".", ",")} note="de 10"/><Metric label="Frequência média" value={averageAttendance === null ? "—" : `${averageAttendance.toFixed(0)}%`} note="das disciplinas registradas"/><Metric label="Tempo de estudo" value={`${Math.floor(totalStudyMinutes / 60)}h ${totalStudyMinutes % 60}m`} note="total registrado"/><Metric label="Prazos próximos" value={(store.assessments || []).filter((item) => item.date >= new Date().toISOString().slice(0, 10) && item.status !== "Concluída").length} note="provas e trabalhos"/></div><p className="workspace-hint">Registre suas notas e frequência em “Notas e frequência” para atualizar esses indicadores.</p></section>;
+  if (page === "performance") return <section className="workspace-page"><header className="workspace-heading"><div><h2>Desempenho</h2><p>Indicadores calculados a partir dos seus registros acadêmicos.</p></div></header><div className="workspace-metrics"><Metric label="Média registrada" value={average === null ? "—" : average.toFixed(1).replace(".", ",")} note="de 10"/><Metric label="Frequência média" value={averageAttendance === null ? "—" : `${averageAttendance.toFixed(0)}%`} note="por aulas registradas"/><Metric label="Faltas registradas" value={attendanceAbsences} note={`em ${attendanceClasses} aula(s)`}/><Metric label="Tempo de estudo" value={`${Math.floor(totalStudyMinutes / 60)}h ${totalStudyMinutes % 60}m`} note="total registrado"/></div><p className="workspace-hint">Notas e presenças são registradas no Boletim ou dentro de cada disciplina.</p></section>;
 
   if (page === "gamification") {
     const xp = (store.study || []).reduce((sum, item) => sum + Math.max(0, Number(item.minutes) || 0), 0) + (store.assessments || []).filter((item) => item.status === "Concluída").length * 25;
@@ -417,19 +483,41 @@ export default function WorkspaceModule({ page, theme, onThemeChange, calendarCo
     return <section className="workspace-page"><header className="workspace-heading"><div><h2>Gamificação</h2><p>Seu progresso cresce com cada sessão registrada.</p></div></header><article className="workspace-card gamification-card"><span className="gamification-star">✦</span><span className="workspace-eyebrow">NÍVEL {level}</span><h3>{xp} pontos de estudo</h3><p>{xp % 300} / 300 pontos para o próximo nível</p><div className="xp-track"><span style={{ width: `${(xp % 300) / 3}%` }} /></div><div className="workspace-badges"><Badge earned={totalStudyMinutes >= 60} title="Primeira hora"/><Badge earned={totalStudyMinutes >= 300} title="5 horas focadas"/><Badge earned={(store.assessments || []).some((item) => item.status === "Concluída")} title="Prazo concluído"/></div></article></section>;
   }
 
-  if (page === "academics") return <section className="workspace-page"><header className="workspace-heading"><div><h2>Visão acadêmica</h2><p>Um panorama da sua organização universitária.</p></div></header><div className="workspace-metrics"><Metric label="Disciplinas" value={disciplines.length} note="cadastradas"/><Metric label="Provas e trabalhos" value={(store.assessments || []).filter((item) => item.status !== "Concluída").length} note="em aberto"/><Metric label="Sessões de estudo" value={(store.study || []).length} note="registradas"/><Metric label="Média atual" value={average === null ? "—" : average.toFixed(1).replace(".", ",")} note="de 10"/></div><div className="workspace-grid"><article className="workspace-card"><h3>Próximos prazos</h3><Records items={(store.assessments || []).filter((item) => item.date >= new Date().toISOString().slice(0, 10)).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5)} kind="assessments" onEdit={openEdit} onRemove={remove}/></article><article className="workspace-card"><h3>Comece por aqui</h3><p>Cadastre suas disciplinas, adicione provas e trabalhos e registre suas sessões para acompanhar sua evolução.</p><p><strong>{Math.floor(totalStudyMinutes / 60)}h {totalStudyMinutes % 60}min</strong> de estudo anotadas.</p></article></div></section>;
+  if (page === "grades") return <section className="workspace-page">
+    <header className="workspace-heading"><div><h2>Boletim</h2><p>Notas e frequência organizadas por disciplina.</p></div></header>
+    <AttendanceManager store={store} setStore={setStore} subjectOptions={subjectOptions} />
+    <div className="workspace-section-heading"><div><h3>Notas por disciplina</h3><p>Registre avaliações e acompanhe suas médias.</p></div>{!editing && <button className="tars-button primary" onClick={openNew}>＋ Registrar nota</button>}</div>
+    {message && <p className="workspace-message" role="status">{message}</p>}
+    {page === "assessments" && remoteError && <p className="workspace-message error" role="alert">{remoteError}</p>}
+    {page === "assessments" && remoteLoading && <p className="workspace-hint">Carregando suas avaliações…</p>}
+    {(editing || form.id === undefined && Object.keys(form).length > 0) && <ModuleForm config={MODULES.grades} form={form} editing={editing} onChange={updateField} subjectOptions={subjectOptions} onSave={save} onCancel={() => { setEditing(null); setForm({}); }} />}
+    <Records items={store.grades || []} kind="grades" onEdit={openEdit} onRemove={remove}/>
+  </section>;
+
+  if (page === "academics") return <section className="workspace-page">
+    <header className="workspace-heading"><div><h2>Visão acadêmica</h2><p>Grade semanal, frequência e prazos em um só lugar.</p></div></header>
+    <div className="workspace-metrics"><Metric label="Disciplinas" value={disciplines.length} note="cadastradas"/><Metric label="Média atual" value={average === null ? "—" : average.toFixed(1).replace(".", ",")} note="de 10"/><Metric label="Faltas registradas" value={attendanceAbsences} note={`em ${attendanceClasses} aula(s)`}/><Metric label="Frequência geral" value={averageAttendance === null ? "—" : `${averageAttendance.toFixed(0)}%`} note="nas aulas registradas"/></div>
+    <div className="workspace-grid academic-overview-grid">
+      <article className="workspace-card academic-timetable-card"><div className="workspace-section-heading"><div><h3>Grade de aulas</h3><p>Resumo semanal das aulas cadastradas.</p></div></div><TimetableOverview items={store.timetable || []} disciplines={disciplines}/></article>
+      <article className="workspace-card"><h3>Frequência por matéria</h3><AttendanceSummary items={attendanceRows} disciplines={disciplines} subjectOptions={disciplines.map((item) => item.name)}/></article>
+      <article className="workspace-card"><h3>Próximos prazos</h3><Records items={(store.assessments || []).filter((item) => item.date >= new Date().toISOString().slice(0, 10)).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5)} kind="assessments" onEdit={openEdit} onRemove={remove}/></article>
+      <article className="workspace-card"><h3>Estudos registrados</h3><p><strong>{Math.floor(totalStudyMinutes / 60)}h {totalStudyMinutes % 60}min</strong> de estudo em {store.study?.length || 0} sessão(ões).</p><p>Abra uma disciplina para organizar notas, atividades, materiais e revisões.</p></article>
+    </div>
+  </section>;
 
   if (page === "notifications") return <section className="workspace-page"><header className="workspace-heading"><div><h2>Notificações</h2><p>Os lembretes são armazenados neste navegador e aparecem enquanto o site estiver aberto.</p></div><button className="tars-button secondary" onClick={async () => { if (!("Notification" in window)) { setMessage("Este navegador não oferece notificações."); return; } const result = await Notification.requestPermission(); setMessage(result === "granted" ? "Permissão de notificações concedida." : "Permissão de notificações não concedida."); }}>Ativar notificações</button></header><ModuleForm config={MODULES.notifications} form={form} editing={editing} onChange={updateField} onSave={save} onCancel={() => { setEditing(null); setForm({}); }} /><Records items={store.notifications || []} kind="notifications" onEdit={openEdit} onRemove={remove} /></section>;
 
   const config = MODULES[page];
   if (!config) return null;
-  const records = store[page] || [];
+  const records = page === "assessments" && !localMode ? remoteAssessments.filter((item) => Boolean(item.archived) === assessmentsArchived) : store[page] || [];
   return <section className="workspace-page">
-    <header className="workspace-heading"><div><h2>{pageTitle}</h2><p>{config.subtitle}</p></div>{!editing && <button className="tars-button primary" onClick={openNew}>＋ Adicionar</button>}</header>
+    <header className="workspace-heading"><div><h2>{pageTitle}</h2><p>{config.subtitle}</p></div><div className="workspace-actions compact-actions">{page === "assessments" && !localMode && <><span className="workspace-user-chip">{apiUser?.displayName}</span><button className="tars-button subtle" onClick={() => setAssessmentsArchived(!assessmentsArchived)}>{assessmentsArchived ? "Ver ativas" : "Ver arquivadas"}</button><button className="tars-button subtle" onClick={signOut}>Sair</button></>}{!editing && <button className="tars-button primary" onClick={openNew}>＋ Adicionar</button>}</div></header>
     {message && <p className="workspace-message" role="status">{message}</p>}
+    {page === "assessments" && remoteError && <p className="workspace-message error" role="alert">{remoteError}</p>}
+    {page === "assessments" && remoteLoading && <p className="workspace-hint">Carregando suas avaliações…</p>}
     {(editing || form.id === undefined && Object.keys(form).length > 0) && <ModuleForm config={config} form={form} editing={editing} onChange={updateField} subjectOptions={subjectOptions} onSave={save} onCancel={() => { setEditing(null); setForm({}); }} />}
     {page === "study" && <div className="workspace-study-summary">Total estudado: <strong>{Math.floor(totalStudyMinutes / 60)}h {totalStudyMinutes % 60}min</strong></div>}
-    {page === "timetable" ? <Timetable items={records} onEdit={openEdit} onRemove={remove} /> : <Records items={records} kind={page} onEdit={openEdit} onRemove={remove} />}
+    {page === "timetable" ? <Timetable items={records} onEdit={openEdit} onRemove={remove} /> : <Records items={records} kind={page} onEdit={openEdit} onRemove={remove} onArchive={page === "assessments" && !localMode ? archiveAssessment : null} />}
   </section>;
 }
 
@@ -443,7 +531,7 @@ function LocalDisciplineArea({ disciplines, store, setStore, selectedId, setSele
   const [error, setError] = useState("");
   const selected = disciplines.find((item) => item.id === selectedId);
   const subjectOptions = disciplines.map((item) => item.name).filter(Boolean).sort((a, b) => a.localeCompare(b, "pt-BR"));
-  const sections = [{ id: "notes", label: "Anotações" }, { id: "materials", label: "Materiais" }, { id: "assessments", label: "Provas e trabalhos" }, { id: "timetable", label: "Grade de aulas" }, { id: "study", label: "Estudos e revisões" }, { id: "grades", label: "Notas e frequência" }];
+  const sections = [{ id: "notes", label: "Anotações" }, { id: "materials", label: "Materiais" }, { id: "assessments", label: "Provas e trabalhos" }, { id: "timetable", label: "Grade de aulas" }, { id: "study", label: "Estudos e revisões" }, { id: "grades", label: "Boletim e faltas" }];
 
   const saveDiscipline = (event) => {
     event.preventDefault();
@@ -495,6 +583,7 @@ function LocalDisciplineArea({ disciplines, store, setStore, selectedId, setSele
     {section === "notes" ? noteDraft ? <article className="workspace-card workspace-note-editor"><div className="workspace-note-top"><label className="workspace-field">Título<input autoFocus maxLength={200} value={noteDraft.title} onChange={(event) => setNoteDraft({ ...noteDraft, title: event.target.value })} placeholder="Título da anotação" /></label><span className="workspace-save-state saved">Salvo neste dispositivo</span></div><Suspense fallback={<div className="workspace-card">Abrindo o editor…</div>}><TarsRichTextEditor content={noteDraft.content || EMPTY_NOTE} onChange={(content) => setNoteDraft((current) => ({ ...current, content }))} /></Suspense><div className="workspace-actions"><button className="tars-button primary" onClick={saveNote}>Salvar anotação</button><button className="tars-button subtle" onClick={() => setNoteDraft(null)}>Cancelar</button></div></article> : <><div className="workspace-section-heading"><div><h3>Anotações</h3><p>Anotações vinculadas a {selected.name}.</p></div><button className="tars-button primary" onClick={() => setNoteDraft({ id: null, title: "", content: EMPTY_NOTE, tags: [], archived: false })}>＋ Nova anotação</button></div>{notes.length ? <div className="workspace-note-grid">{notes.map((note) => <article className="workspace-card workspace-note-card" key={note.id}><span className="workspace-eyebrow">ANOTAÇÃO</span><h3>{note.title}</h3><p>{note.content?.content?.map((block) => block.content?.map((part) => part.text || "").join("") || "").join(" · ").slice(0, 180) || "Anotação vazia"}</p><div className="workspace-actions"><button className="tars-button subtle" onClick={() => setNoteDraft(note)}>Abrir</button><button className="tars-button subtle" onClick={() => removeRow("notes", note)}>Excluir</button></div></article>)}</div> : <div className="workspace-empty">Ainda não há anotações para esta disciplina.</div>}</> : <>
       <div className="workspace-section-heading"><div><h3>{sections.find((item) => item.id === section)?.label}</h3><p>Registros organizados por disciplina.</p></div>{!recordForm && <button className="tars-button primary" onClick={startRecord}>＋ Adicionar</button>}</div>
       {recordForm && <>{error && <p className="workspace-message error">{error}</p>}<ModuleForm config={MODULES[section]} form={recordForm} editing={editingRecord} subjectOptions={subjectOptions} onChange={(key, value) => setRecordForm((current) => ({ ...current, [key]: value }))} onSave={saveRecord} onCancel={() => { setRecordForm(null); setEditingRecord(null); }} /></>}
+      {section === "grades" && <AttendanceManager store={store} setStore={setStore} subjectOptions={subjectOptions} selectedSubject={selected.name}/>}
       {section === "timetable" ? <Timetable items={records} onEdit={(item) => { setEditingRecord(item.id); setRecordForm({ ...item }); }} onRemove={removeRow} /> : <Records items={records} kind={section} onEdit={(item) => { setEditingRecord(item.id); setRecordForm({ ...item }); }} onRemove={removeRow} />}
     </>}
   </section>;
@@ -537,9 +626,58 @@ function DisciplineForm({ form, semesters, onChange, onSubmit, onCancel, editing
   </form>;
 }
 
-function Records({ items, kind, onEdit, onRemove }) {
+function Records({ items, kind, onEdit, onRemove, onArchive }) {
   if (!items.length) return <div className="workspace-empty">Nenhum registro ainda. Use “Adicionar” para começar.</div>;
-  return <div className="workspace-records">{items.map((item) => <article className="workspace-record" key={item.id}><div className="workspace-record-copy"><strong>{item.name || item.subject || "Registro"}</strong><div className="workspace-record-meta">{item.subject && <span>{item.subject}</span>}{item.date && <span>{new Date(`${item.date.slice(0, 10)}T12:00:00`).toLocaleDateString("pt-BR")}</span>}{item.status && <span>{item.status}</span>}{item.minutes && <span>{item.minutes} min</span>}{item.grade !== undefined && item.grade !== "" && <span>Nota: {item.grade}/10</span>}{item.attendance !== undefined && item.attendance !== "" && <span>Frequência: {item.attendance}%</span>}</div>{item.text && <p className="workspace-record-text">{item.text}</p>}{item.fileName && <p className="workspace-record-meta">Arquivo: {item.fileData ? <a download={item.fileName} href={item.fileData}>{item.fileName}</a> : item.fileName}</p>}{item.url && <a href={item.url} target="_blank" rel="noreferrer">Abrir link ↗</a>}</div><div className="workspace-actions compact-actions"><button className="tars-button subtle" onClick={() => onEdit(item)}>Editar</button><button className="tars-button subtle" onClick={() => onRemove(kind, item)}>Excluir</button></div></article>)}</div>;
+  return <div className="workspace-records">{items.map((item) => <article className="workspace-record" key={item.id}><div className="workspace-record-copy"><strong>{item.name || item.subject || "Registro"}</strong><div className="workspace-record-meta">{item.kind && <span>{item.kind}</span>}{item.subject && <span>{item.subject}</span>}{item.date && <span>{new Date(`${item.date.slice(0, 10)}T12:00:00`).toLocaleDateString("pt-BR")}</span>}{item.time && <span>{item.time}</span>}{item.status && <span>{item.status}</span>}{item.priority && <span>Prioridade {item.priority.toLocaleLowerCase("pt-BR")}</span>}{item.minutes && <span>{item.minutes} min</span>}{item.grade !== undefined && item.grade !== "" && <span>Nota: {item.grade}{item.gradeScale ? `/${item.gradeScale}` : ""}</span>}{item.attendance !== undefined && item.attendance !== "" && <span>Frequência: {item.attendance}%</span>}</div>{item.contents && <p className="workspace-record-text"><strong>Conteúdos:</strong> {item.contents}</p>}{item.description && <p className="workspace-record-text">{item.description}</p>}{item.text && <p className="workspace-record-text">{item.text}</p>}{item.fileName && <p className="workspace-record-meta">Arquivo: {item.fileData ? <a download={item.fileName} href={item.fileData}>{item.fileName}</a> : item.fileName}</p>}{item.url && <a href={item.url} target="_blank" rel="noreferrer">Abrir link ↗</a>}</div><div className="workspace-actions compact-actions"><button className="tars-button subtle" onClick={() => onEdit(item)}>Editar</button>{onArchive && <button className="tars-button subtle" onClick={() => onArchive(item)}>{item.archived ? "Restaurar" : "Arquivar"}</button>}<button className="tars-button subtle" onClick={() => onRemove(kind, item)}>Excluir</button></div></article>)}</div>;
+}
+
+function AttendanceManager({ store, setStore, subjectOptions, selectedSubject }) {
+  const [draft, setDraft] = useState(null);
+  const rows = (store.attendance || []).filter((item) => !selectedSubject || item.subject === selectedSubject).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+  const start = (item = null) => setDraft(item ? { ...item, classesHeld: String(item.classesHeld), absences: String(item.absences) } : {
+    id: "", subject: selectedSubject || subjectOptions[0] || "", date: new Date(Date.now() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 10), classesHeld: "1", absences: "0",
+  });
+  const save = (event) => {
+    event.preventDefault();
+    if (!draft?.subject || !Number.isInteger(Number(draft.classesHeld)) || Number(draft.classesHeld) < 1 || !Number.isInteger(Number(draft.absences)) || Number(draft.absences) < 0 || Number(draft.absences) > Number(draft.classesHeld)) return;
+    const row = { ...draft, id: draft.id || id(), classesHeld: Number(draft.classesHeld), absences: Number(draft.absences), updatedAt: new Date().toISOString() };
+    setStore((current) => ({ ...current, attendance: row.id && current.attendance?.some((item) => item.id === row.id) ? current.attendance.map((item) => item.id === row.id ? row : item) : [row, ...(current.attendance || [])] }));
+    setDraft(null);
+  };
+  const remove = (item) => {
+    if (!window.confirm(`Excluir o registro de frequência de ${item.subject}?`)) return;
+    setStore((current) => ({ ...current, attendance: (current.attendance || []).filter((row) => row.id !== item.id) }));
+  };
+  return <section className="workspace-attendance-manager">
+    <div className="workspace-section-heading"><div><h3>Faltas e frequência</h3><p>{selectedSubject ? `Controle de aulas de ${selectedSubject}.` : "Registre aulas dadas e faltas na matéria correspondente."}</p></div><button className="tars-button secondary" disabled={!subjectOptions.length} onClick={() => start()}>＋ Registrar aulas</button></div>
+    {!subjectOptions.length && <p className="workspace-hint">Cadastre uma disciplina antes de registrar a frequência.</p>}
+    <AttendanceSummary items={rows} disciplines={store.disciplines || []} subjectOptions={subjectOptions} selectedSubject={selectedSubject}/>
+    {draft && <form className="workspace-form attendance-form" onSubmit={save}><div className="workspace-form-grid">
+      {!selectedSubject && <label className="workspace-field">Disciplina<select required value={draft.subject} onChange={(event) => setDraft({ ...draft, subject: event.target.value })}><option value="">Selecione uma disciplina</option>{subjectOptions.map((subject) => <option key={subject}>{subject}</option>)}</select></label>}
+      <label className="workspace-field">Data<input type="date" required value={draft.date} onChange={(event) => setDraft({ ...draft, date: event.target.value })}/></label>
+      <label className="workspace-field">Aulas dadas<input type="number" required min="1" step="1" value={draft.classesHeld} onChange={(event) => setDraft({ ...draft, classesHeld: event.target.value })}/></label>
+      <label className="workspace-field">Faltas<input type="number" required min="0" step="1" max={draft.classesHeld || undefined} value={draft.absences} onChange={(event) => setDraft({ ...draft, absences: event.target.value })}/></label>
+    </div><div className="workspace-actions"><button className="tars-button primary">{draft.id ? "Salvar frequência" : "Adicionar registro"}</button><button type="button" className="tars-button subtle" onClick={() => setDraft(null)}>Cancelar</button></div></form>}
+    {rows.length > 0 && <div className="workspace-records attendance-records">{rows.map((item) => <article className="workspace-record" key={item.id}><div className="workspace-record-copy"><strong>{item.subject}</strong><div className="workspace-record-meta"><span>{new Date(`${item.date}T12:00:00`).toLocaleDateString("pt-BR")}</span><span>{item.absences} falta(s)</span><span>{item.classesHeld} aula(s) dadas</span></div></div><div className="workspace-actions compact-actions"><button className="tars-button subtle" onClick={() => start(item)}>Editar</button><button className="tars-button subtle" onClick={() => remove(item)}>Excluir</button></div></article>)}</div>}
+  </section>;
+}
+
+function AttendanceSummary({ items, disciplines, subjectOptions = [], selectedSubject }) {
+  const subjects = selectedSubject ? [selectedSubject] : [...new Set([...subjectOptions, ...items.map((item) => item.subject)])].filter(Boolean).sort((a, b) => a.localeCompare(b, "pt-BR"));
+  if (!subjects.length) return <p className="workspace-empty attendance-empty">Cadastre uma disciplina para acompanhar a frequência.</p>;
+  return <div className="workspace-attendance-summary">{subjects.map((subject) => {
+    const rows = items.filter((item) => item.subject === subject);
+    const classes = rows.reduce((sum, item) => sum + (Number(item.classesHeld) || 0), 0);
+    const absences = rows.reduce((sum, item) => sum + (Number(item.absences) || 0), 0);
+    const rate = classes ? Math.max(0, (classes - absences) / classes * 100) : null;
+    const color = disciplines.find((item) => item.name === subject)?.color || "#ba74eb";
+    return <article className={`workspace-attendance-row ${rate === null ? "unrecorded" : ""}`} key={subject}><span className="workspace-discipline-large-mark" style={{ background: color }}/><div className="workspace-attendance-copy"><strong>{subject}</strong><span>{rate === null ? "Sem registros de aulas" : `${absences} falta(s) · ${classes} aula(s) registrada(s)`}</span><div className="workspace-attendance-track"><span style={{ width: `${rate ?? 0}%`, background: color }}/></div></div><b>{rate === null ? "—" : `${rate.toFixed(0)}%`}</b></article>;
+  })}</div>;
+}
+
+function TimetableOverview({ items, disciplines }) {
+  const days = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"];
+  return <div className="workspace-timetable-overview">{days.map((day) => <div className="workspace-timetable-day" key={day}><strong>{day.slice(0, 3)}</strong>{items.filter((item) => item.day === day).sort((a, b) => (a.start || "").localeCompare(b.start || "")).map((item) => <div className="workspace-timetable-class" key={item.id} style={{ "--discipline-color": disciplines.find((discipline) => discipline.name === item.subject)?.color || "#ba74eb" }}><b>{item.start || "--:--"}</b><span>{item.subject || item.name}</span></div>)}{!items.some((item) => item.day === day) && <small>—</small>}</div>)}</div>;
 }
 
 function Timetable({ items, onEdit, onRemove }) {

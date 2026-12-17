@@ -24,7 +24,7 @@ const NAV_GROUPS = [
     { id: "assessments", label: "Provas e trabalhos", icon: "check" },
     { id: "timetable", label: "Grade de aulas", icon: "calendar" },
     { id: "study", label: "Estudos e revisões", icon: "clock" },
-    { id: "grades", label: "Notas e frequência", icon: "target" },
+    { id: "grades", label: "Boletim", icon: "target" },
   ] },
   { id: "intelligence", label: "INTELIGÊNCIA", items: [
     { id: "ai", label: "IA Assistente", icon: "sparkles" },
@@ -337,7 +337,7 @@ export default function TarsApp() {
     <div className={`tars-app ${theme}`}>
       {menuOpen && <button className="tars-backdrop" aria-label="Fechar navegação" onClick={() => setMenuOpen(false)} />}
       <aside className={`tars-sidebar ${menuOpen ? "open" : ""}`}>
-        <button className="tars-brand" onClick={() => openModule("dashboard")} aria-label="TARS, voltar ao dashboard"><span className="brand-star">✦</span>TARS</button>
+        <button className="tars-brand" onClick={() => openModule("dashboard")} aria-label="TARS, voltar ao dashboard"><span className="brand-star">✦</span><span className="brand-wordmark">TARS<small>ROTINA ACADÊMICA</small></span></button>
         <nav className="tars-nav" aria-label="Módulos TARS">
           {NAV_GROUPS.map((group) => <div className="tars-nav-group" key={group.id}><button className={`tars-nav-label ${expandedGroups[group.id] ? "expanded" : ""}`} aria-expanded={Boolean(expandedGroups[group.id])} onClick={() => setExpandedGroups((current) => current[group.id] ? {} : { [group.id]: true })}><span>{group.label}</span><Icon name="chevron" size={14}/></button>{expandedGroups[group.id] && group.items.map((module) => <button key={module.id} className={page === module.id ? "active" : ""} onClick={() => openModule(module.id)}><Icon name={module.icon}/><span>{module.label}</span></button>)}</div>)}
         </nav>
