@@ -23,7 +23,7 @@ Do not put OAuth client secrets, Google API keys, or service account credentials
 
 ## Firebase Hosting
 
-TARS has its own Firebase project, `tars-5d82f`, separate from the 3º DS project. Its default Hosting URL will be `https://tars-5d82f.web.app` after the first deployment. From an authenticated Firebase CLI session, run `npm run deploy` in this repository.
+TARS has its own Firebase project, `tars-5d82f`, separate from the 3º DS project. Its clean Hosting URL will be `https://tars-universidade.web.app` after the site is created and the first deployment completes. From an authenticated Firebase CLI session, run `firebase hosting:sites:create tars-universidade --project tars-5d82f`, associate that site with the `tars` target in `.firebaserc` (or run `firebase target:apply hosting tars tars-universidade --project tars-5d82f`), then use `npm run deploy`.
 
 Add `https://tars-melges-2026.web.app` as an authorized JavaScript origin for the existing OAuth client in Google Cloud Console before testing the Calendar connection.
 

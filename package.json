@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "deploy": "npm run build && firebase deploy --only hosting --project tars-5d82f"
+    "deploy": "npm run build && firebase deploy --only hosting:tars --project tars-5d82f"
   },
   "dependencies": {
     "react": "19.2.4",

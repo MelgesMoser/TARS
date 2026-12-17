@@ -1,5 +1,14 @@
 {
   "projects": {
     "default": "tars-5d82f"
+  },
+  "targets": {
+    "tars-5d82f": {
+      "hosting": {
+        "tars": [
+          "tars-universidade"
+        ]
+      }
+    }
   }
 }
