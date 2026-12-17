@@ -1,0 +1,14 @@
+{
+  "projects": {
+    "default": "hub-3ds-site"
+  },
+  "targets": {
+    "hub-3ds-site": {
+      "hosting": {
+        "tars": [
+          "tars-melges-2026"
+        ]
+      }
+    }
+  }
+}

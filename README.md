@@ -21,9 +21,11 @@ Google OAuth uses the same Google Identity Services flow and Calendar API scope 
 
 Do not put OAuth client secrets, Google API keys, or service account credentials in the frontend or any `VITE_` variable. The browser receives only the public OAuth client ID. The current integration uses a short-lived access token in the current browser session.
 
-## Hosting
+## Firebase Hosting
 
-The repository is configured for GitHub Pages through GitHub Actions. On the repository's **Settings → Pages**, select **GitHub Actions** as the build and deployment source. The project uses relative asset paths and hash-based navigation so it works under the repository's Pages URL.
+The app has its own Firebase Hosting site, separate from the 3º DS site's Hosting URL, under the existing Google Cloud/Firebase project so it can reuse the same Calendar API and OAuth client. The new site ID is `tars-melges-2026`; its URL is `https://tars-melges-2026.web.app` after the site is created and deployed. From an authenticated Firebase CLI session, run `firebase hosting:sites:create tars-melges-2026 --project hub-3ds-site`, then `npm run deploy`. The `firebase.json`/`.firebaserc` files already route deploys to this separate Hosting site.
+
+Add `https://tars-melges-2026.web.app` as an authorized JavaScript origin for the existing OAuth client in Google Cloud Console before testing the Calendar connection.
 
 ## Product roadmap
 
