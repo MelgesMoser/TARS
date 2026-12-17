@@ -1,0 +1,45 @@
+server:
+  port: ${PORT:8080}
+  forward-headers-strategy: framework
+
+spring:
+  application:
+    name: tars-api
+  datasource:
+    url: ${TARS_DATABASE_URL:jdbc:mysql://localhost:3306/tars?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=America/Sao_Paulo}
+    username: ${TARS_DATABASE_USER:tars_app}
+    password: ${TARS_DATABASE_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+        format_sql: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  jackson:
+    time-zone: America/Sao_Paulo
+
+tars:
+  security:
+    jwt:
+      secret: ${TARS_JWT_SECRET:local-development-secret-change-this-32-bytes-minimum}
+      access-token-minutes: ${TARS_ACCESS_TOKEN_MINUTES:15}
+      refresh-token-days: ${TARS_REFRESH_TOKEN_DAYS:30}
+  cors:
+    allowed-origins: ${TARS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true

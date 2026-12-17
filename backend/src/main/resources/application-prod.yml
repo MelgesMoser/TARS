@@ -1,0 +1,12 @@
+tars:
+  security:
+    jwt:
+      secret: ${TARS_JWT_SECRET}
+  cors:
+    allowed-origins: ${TARS_ALLOWED_ORIGINS}
+
+spring:
+  datasource:
+    url: ${TARS_DATABASE_URL}
+    username: ${TARS_DATABASE_USER}
+    password: ${TARS_DATABASE_PASSWORD}
