@@ -134,7 +134,7 @@ function EmptyState({ connected, onConnect, title = "Sua agenda está livre", de
   return <div className="tars-empty"><div className="tars-empty-icon">✦</div><strong>{connected ? title : "Conecte sua agenda"}</strong><p>{connected ? "Ainda não há compromissos neste período." : description}</p>{!connected && <button className="tars-button primary" onClick={onConnect}>Conectar Google Calendar</button>}</div>;
 }
 
-export default function TarsApp({ onExit }) {
+export default function TarsApp() {
   const [theme, setTheme] = useState(() => { try { return localStorage.getItem("tars-theme") || "light"; } catch { return "light"; } });
   const [token, setToken] = useState(readToken);
   const [page, setPage] = useState("dashboard");
@@ -316,7 +316,7 @@ export default function TarsApp({ onExit }) {
   const openModule = (module) => {
     setPage(module); setMenuOpen(false);
     const group = NAV_GROUPS.find((item) => item.items.some((entry) => entry.id === module));
-    if (group) setExpandedGroups((current) => ({ ...current, [group.id]: true }));
+    if (group) setExpandedGroups({ [group.id]: true });
   };
   const todayEvents = upcoming.filter((event) => eventDate(event) === selectedDate);
   const calendarCells = useMemo(() => {
@@ -339,11 +339,10 @@ export default function TarsApp({ onExit }) {
       <aside className={`tars-sidebar ${menuOpen ? "open" : ""}`}>
         <button className="tars-brand" onClick={() => openModule("dashboard")} aria-label="TARS, voltar ao dashboard"><span className="brand-star">✦</span>TARS</button>
         <nav className="tars-nav" aria-label="Módulos TARS">
-          {NAV_GROUPS.map((group) => <div className="tars-nav-group" key={group.id}><button className={`tars-nav-label ${expandedGroups[group.id] ? "expanded" : ""}`} aria-expanded={Boolean(expandedGroups[group.id])} onClick={() => setExpandedGroups((current) => ({ ...current, [group.id]: !current[group.id] }))}><span>{group.label}</span><Icon name="chevron" size={14}/></button>{expandedGroups[group.id] && group.items.map((module) => <button key={module.id} className={page === module.id ? "active" : ""} onClick={() => openModule(module.id)}><Icon name={module.icon}/><span>{module.label}</span></button>)}</div>)}
+          {NAV_GROUPS.map((group) => <div className="tars-nav-group" key={group.id}><button className={`tars-nav-label ${expandedGroups[group.id] ? "expanded" : ""}`} aria-expanded={Boolean(expandedGroups[group.id])} onClick={() => setExpandedGroups((current) => current[group.id] ? {} : { [group.id]: true })}><span>{group.label}</span><Icon name="chevron" size={14}/></button>{expandedGroups[group.id] && group.items.map((module) => <button key={module.id} className={page === module.id ? "active" : ""} onClick={() => openModule(module.id)}><Icon name={module.icon}/><span>{module.label}</span></button>)}</div>)}
         </nav>
         <div className="tars-sidebar-bottom">
           <div className="tars-account"><div className="tars-avatar">✦</div><div><strong>Minha rotina</strong><span>{token ? "Google Calendar conectado" : "Agenda não conectada"}</span></div></div>
-          {onExit && <button className="tars-back-site" onClick={onExit}>↗ <span>Voltar ao site do 3º DS</span></button>}
         </div>
       </aside>
 
@@ -359,7 +358,7 @@ export default function TarsApp({ onExit }) {
           </div>
         </header>
 
-        <div className="tars-content">
+        <div className={`tars-content ${page === "dashboard" ? "dashboard-content" : ""}`}>
           {page === "settings" || page === "ai" || page === "performance" || page === "gamification" || page === "academics" || ["disciplines", "notes", "materials", "assessments", "timetable", "study", "grades", "notifications"].includes(page)
             ? <Suspense fallback={<div className="workspace-loading">Carregando seu espaço…</div>}><WorkspaceModule page={page} theme={theme} onThemeChange={setTheme} calendarConnected={Boolean(token)} onConnectCalendar={requestAccess} /></Suspense>
             : <>

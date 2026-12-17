@@ -10,12 +10,12 @@ const TarsRichTextEditor = lazy(() => import("./TarsRichTextEditor.jsx"));
 const MODULES = {
   academics: { title: "Visão acadêmica", subtitle: "Resumo da sua rotina universitária.", kind: "overview" },
   disciplines: { title: "Disciplinas", subtitle: "Cadastre disciplinas, docentes e carga horária.", fields: [["name", "Disciplina", "text", true], ["professor", "Professor(a)", "text"], ["workload", "Carga horária (h)", "number"], ["color", "Cor", "color"]] },
-  notes: { title: "Anotações", subtitle: "Registre conteúdos e ideias por disciplina.", fields: [["name", "Título", "text", true], ["subject", "Disciplina", "text"], ["text", "Conteúdo", "textarea", true]] },
-  materials: { title: "Materiais", subtitle: "Organize links e arquivos de estudo neste navegador.", fields: [["name", "Título", "text", true], ["subject", "Disciplina", "text"], ["url", "Link (opcional)", "url"], ["file", "Arquivo (até 1,5 MB)", "file"]] },
-  assessments: { title: "Provas e trabalhos", subtitle: "Acompanhe prazos e entregas acadêmicas.", fields: [["name", "Atividade", "text", true], ["subject", "Disciplina", "text"], ["date", "Prazo", "date"], ["status", "Situação", "select", false, ["Planejada", "Em andamento", "Concluída"]], ["weight", "Peso (%)", "number"]] },
-  timetable: { title: "Grade de aulas", subtitle: "Monte sua grade semanal de aulas.", fields: [["name", "Aula", "text", true], ["subject", "Disciplina", "text"], ["day", "Dia", "select", true, ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"]], ["start", "Início", "time"], ["end", "Término", "time"], ["location", "Local", "text"]] },
-  study: { title: "Estudos e revisões", subtitle: "Registre sessões de estudo e revisões.", fields: [["name", "Tema estudado", "text", true], ["subject", "Disciplina", "text"], ["date", "Data", "date"], ["minutes", "Duração (minutos)", "number", true], ["status", "Tipo", "select", false, ["Estudo", "Revisão", "Exercícios"]]] },
-  grades: { title: "Notas e frequência", subtitle: "Acompanhe suas notas e presença por disciplina.", fields: [["subject", "Disciplina", "text", true], ["name", "Avaliação", "text"], ["grade", "Nota (0 a 10)", "number"], ["attendance", "Frequência (%)", "number"]] },
+  notes: { title: "Anotações", subtitle: "Registre conteúdos e ideias por disciplina.", fields: [["name", "Título", "text", true], ["subject", "Disciplina", "select"], ["text", "Conteúdo", "textarea", true]] },
+  materials: { title: "Materiais", subtitle: "Organize links e arquivos de estudo neste navegador.", fields: [["name", "Título", "text", true], ["subject", "Disciplina", "select"], ["url", "Link (opcional)", "url"], ["file", "Arquivo (até 1,5 MB)", "file"]] },
+  assessments: { title: "Provas e trabalhos", subtitle: "Acompanhe prazos e entregas acadêmicas.", fields: [["name", "Atividade", "text", true], ["subject", "Disciplina", "select"], ["date", "Prazo", "date"], ["status", "Situação", "select", false, ["Planejada", "Em andamento", "Concluída"]], ["weight", "Peso (%)", "number"]] },
+  timetable: { title: "Grade de aulas", subtitle: "Monte sua grade semanal de aulas.", fields: [["name", "Aula", "text", true], ["subject", "Disciplina", "select", true], ["day", "Dia", "select", true, ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"]], ["start", "Início", "time"], ["end", "Término", "time"], ["location", "Local", "text"]] },
+  study: { title: "Estudos e revisões", subtitle: "Registre sessões de estudo e revisões.", fields: [["name", "Tema estudado", "text", true], ["subject", "Disciplina", "select"], ["date", "Data", "date"], ["minutes", "Duração (minutos)", "number", true], ["status", "Tipo", "select", false, ["Estudo", "Revisão", "Exercícios"]]] },
+  grades: { title: "Notas e frequência", subtitle: "Acompanhe suas notas e presença por disciplina.", fields: [["subject", "Disciplina", "select", true], ["name", "Avaliação", "text"], ["grade", "Nota (0 a 10)", "number"], ["attendance", "Frequência (%)", "number"]] },
   notifications: { title: "Notificações", subtitle: "Crie lembretes locais para seus prazos.", fields: [["name", "Lembrete", "text", true], ["date", "Data", "datetime-local"], ["text", "Detalhes", "textarea"]] },
 };
 
@@ -26,10 +26,10 @@ function readStore() {
 }
 const id = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
-function Field({ field, value, onChange }) {
+function Field({ field, value, onChange, subjectOptions = [] }) {
   const [key, label, type, required, options] = field;
   if (type === "textarea") return <label className="workspace-field">{label}<textarea required={required} rows={5} value={value || ""} onChange={(event) => onChange(key, event.target.value)} /></label>;
-  if (type === "select") return <label className="workspace-field">{label}<select required={required} value={value || ""} onChange={(event) => onChange(key, event.target.value)}><option value="">Selecione</option>{options.map((option) => <option key={option}>{option}</option>)}</select></label>;
+  if (type === "select") { const values = options || (key === "subject" ? subjectOptions : []); return <label className="workspace-field">{label}<select required={required} value={value || ""} onChange={(event) => onChange(key, event.target.value)}><option value="">{key === "subject" ? values.length ? "Selecione a disciplina" : "Cadastre uma disciplina primeiro" : "Selecione"}</option>{values.map((option) => <option key={option}>{option}</option>)}</select></label>; }
   if (type === "file") return <label className="workspace-field">{label}<input type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.png,.jpg,.jpeg" onChange={(event) => onChange(key, event.target.files?.[0] || null)} /></label>;
   return <label className="workspace-field">{label}<input type={type} required={required} min={type === "number" ? 0 : undefined} max={key === "grade" ? 10 : key === "attendance" ? 100 : undefined} step={type === "number" ? "any" : undefined} value={value || ""} onChange={(event) => onChange(key, event.target.value)} /></label>;
 }
@@ -70,14 +70,18 @@ export default function WorkspaceModule({ page, theme, onThemeChange, calendarCo
   const [user, setUser] = useState(null);
   const [cloudReady, setCloudReady] = useState(false);
   const [cloudStatus, setCloudStatus] = useState("Dados salvos neste navegador.");
+  const [selectedDisciplineId, setSelectedDisciplineId] = useState(null);
+  const [detailTab, setDetailTab] = useState("notes");
+  const [detailCollection, setDetailCollection] = useState(null);
+  const localMode = import.meta.env.VITE_LOCAL_DEMO_MODE === "true";
 
   useEffect(() => {
     try {
-      const localData = { ...store, disciplines: [], notes: [] };
+      const localData = localMode ? store : { ...store, disciplines: [], notes: [] };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(localData));
     }
     catch { setMessage("O armazenamento do navegador está cheio. Remova arquivos grandes em Materiais e tente novamente."); }
-  }, [store]);
+  }, [store, localMode]);
 
   useEffect(() => {
     let active = true;
@@ -112,17 +116,24 @@ export default function WorkspaceModule({ page, theme, onThemeChange, calendarCo
   }, [apiToken]);
 
   useEffect(() => {
-    if (!apiToken || !["disciplines", "notes"].includes(page)) return undefined;
+    if (!apiToken) return undefined;
+    let active = true;
+    Promise.all([apiRequest("/api/university/semesters"), apiRequest("/api/university/disciplines?includeArchived=true")])
+      .then(([semesters, disciplines]) => { if (active) { setRemoteSemesters(semesters); setRemoteDisciplines(disciplines); setSemesterId((current) => semesters.some((item) => item.id === current) ? current : semesters.find((item) => item.status === "ACTIVE")?.id || semesters[0]?.id || ""); } })
+      .catch((error) => { if (active) setRemoteError(error.message); });
+    return () => { active = false; };
+  }, [apiToken, apiRequest]);
+
+  useEffect(() => {
+    if (!apiToken || !(page === "notes" || (page === "disciplines" && selectedDisciplineId))) return undefined;
     let active = true;
     setRemoteLoading(true); setRemoteError("");
-    const load = page === "disciplines"
-      ? Promise.all([apiRequest("/api/university/semesters"), apiRequest("/api/university/disciplines?includeArchived=true")])
-          .then(([semesters, disciplines]) => { if (active) { setRemoteSemesters(semesters); setRemoteDisciplines(disciplines); setSemesterId((current) => semesters.some((item) => item.id === current) ? current : semesters.find((item) => item.status === "ACTIVE")?.id || semesters[0]?.id || ""); } })
-      : apiRequest(`/api/notes?archived=${notesArchived}`)
-          .then((notes) => { if (active) setRemoteNotes(notes); });
-    load.catch((error) => { if (active) setRemoteError(error.message); }).finally(() => { if (active) setRemoteLoading(false); });
+    const query = page === "notes" ? `?archived=${notesArchived}` : `?disciplineId=${encodeURIComponent(selectedDisciplineId)}`;
+    apiRequest(`/api/notes${query}`).then((notes) => { if (active) setRemoteNotes(notes); })
+      .catch((error) => { if (active) setRemoteError(error.message); })
+      .finally(() => { if (active) setRemoteLoading(false); });
     return () => { active = false; };
-  }, [apiToken, apiRequest, page, notesArchived]);
+  }, [apiToken, apiRequest, page, notesArchived, selectedDisciplineId]);
 
   useEffect(() => () => window.clearTimeout(noteSaveTimer.current), []);
 
@@ -170,6 +181,10 @@ export default function WorkspaceModule({ page, theme, onThemeChange, calendarCo
   }, [store.notifications]);
 
   const disciplines = store.disciplines || [];
+  const subjectOptions = localMode
+    ? disciplines.map((item) => item.name).filter(Boolean).sort((a, b) => a.localeCompare(b, "pt-BR"))
+    : remoteDisciplines.filter((item) => !item.archived).map((item) => item.name).filter(Boolean).sort((a, b) => a.localeCompare(b, "pt-BR"));
+  const selectedDiscipline = (localMode ? disciplines : remoteDisciplines).find((item) => item.id === selectedDisciplineId) || null;
   const allItems = ["notes", "materials", "assessments", "timetable", "study", "grades", "notifications"].flatMap((key) => (store[key] || []).map((item) => ({ ...item, _kind: key })));
   const totalStudyMinutes = (store.study || []).reduce((sum, item) => sum + (Number(item.minutes) || 0), 0);
   const gradeRows = (store.grades || []).filter((item) => item.grade !== "");
@@ -186,9 +201,8 @@ export default function WorkspaceModule({ page, theme, onThemeChange, calendarCo
   };
   const openEdit = (item) => { setEditing(item.id); setForm(Object.fromEntries(Object.entries(item).filter(([key]) => !key.startsWith("_")))); setMessage(""); };
   const updateField = (key, value) => setForm((current) => ({ ...current, [key]: value }));
-  const save = async (event) => {
+  const save = async (event, targetPage = page) => {
     event.preventDefault();
-    const config = MODULES[page];
     const payload = { ...form, id: editing || id(), updatedAt: new Date().toISOString() };
     const file = form.file;
     if (file instanceof File) {
@@ -198,8 +212,8 @@ export default function WorkspaceModule({ page, theme, onThemeChange, calendarCo
       payload.fileData = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(file); });
       delete payload.file;
     } else if (typeof file === "string") delete payload.file;
-    const rows = store[page] || [];
-    setStore((current) => ({ ...current, [page]: editing ? rows.map((row) => row.id === editing ? payload : row) : [payload, ...rows] }));
+    const rows = store[targetPage] || [];
+    setStore((current) => ({ ...current, [targetPage]: editing ? rows.map((row) => row.id === editing ? payload : row) : [payload, ...rows] }));
     setForm({}); setEditing(null); setMessage("Salvo neste dispositivo.");
   };
   const remove = (key, item) => {
@@ -287,12 +301,18 @@ export default function WorkspaceModule({ page, theme, onThemeChange, calendarCo
     window.clearTimeout(noteSaveTimer.current);
     noteSaveTimer.current = window.setTimeout(() => saveNoteDraft(), 850);
   };
-  const openNewNote = () => {
-    const draft = { id: null, title: "", content: EMPTY_NOTE, disciplineId: "", tags: [], archived: false, dirty: true };
+  const openNewNote = (disciplineId = "") => {
+    const draft = { id: null, title: "", content: EMPTY_NOTE, disciplineId, tags: [], archived: false, dirty: true };
     noteEditorRef.current = draft; setNoteEditor(draft); setNoteSaveState("saving"); setRemoteError("");
     window.clearTimeout(noteSaveTimer.current); noteSaveTimer.current = window.setTimeout(() => saveNoteDraft(), 850);
   };
   const openNote = (note) => { const draft = { ...note, dirty: false }; noteEditorRef.current = draft; setNoteEditor(draft); setNoteSaveState("saved"); };
+  const saveLocalNote = () => {
+    if (!noteEditor) return;
+    const saved = { ...noteEditor, id: noteEditor.id || id(), title: noteEditor.title.trim() || "Anotação sem título", updatedAt: new Date().toISOString(), dirty: false };
+    setStore((current) => ({ ...current, notes: current.notes.some((item) => item.id === saved.id) ? current.notes.map((item) => item.id === saved.id ? saved : item) : [saved, ...current.notes] }));
+    setNoteEditor(null); setMessage("Anotação salva neste dispositivo.");
+  };
   const closeNote = async () => { await saveNoteDraft(); setNoteEditor(null); noteEditorRef.current = null; };
   const noteAction = async (note, action, value) => {
     try {
@@ -317,7 +337,7 @@ export default function WorkspaceModule({ page, theme, onThemeChange, calendarCo
     setAssistantAnswer(`Roteiro para “${topic}”:\n1. Separe 25 minutos para revisar os conceitos principais.\n2. Faça 5 exercícios ou perguntas sem consultar o material.\n3. Anote suas dúvidas e revise novamente amanhã.\n\n${related.length ? `Encontrei ${related.length} anotação(ões), material(is) ou atividade(s) relacionada(s) nos seus dados.` : "Ainda não encontrei conteúdo relacionado nos seus registros."}${upcoming ? `\n\nSeu próximo prazo é “${upcoming.name}”, em ${upcoming.date}.` : ""}`);
   };
 
-  if (["disciplines", "notes"].includes(page) && !apiToken) return <section className="workspace-page">
+  if (!localMode && ["disciplines", "notes"].includes(page) && !apiToken) return <section className="workspace-page">
     <header className="workspace-heading"><div><span className="workspace-eyebrow">CONTA TARS</span><h2>{authMode === "register" ? "Crie seu espaço" : "Entre no TARS"}</h2><p>Use sua conta para manter disciplinas e anotações sincronizadas com segurança.</p></div></header>
     {authPending ? <div className="workspace-card"><p>Verificando sua sessão…</p></div> : <form className="workspace-form tars-auth-form" onSubmit={submitAuth}>
       {authMode === "register" && <label className="workspace-field">Seu nome<input autoComplete="name" required minLength={2} maxLength={120} value={authForm.displayName} onChange={(event) => setAuthForm({ ...authForm, displayName: event.target.value })} /></label>}
@@ -329,8 +349,23 @@ export default function WorkspaceModule({ page, theme, onThemeChange, calendarCo
     </form>}
   </section>;
 
-  if (page === "disciplines") {
+  if (page === "disciplines" && localMode) return <LocalDisciplineArea disciplines={disciplines} store={store} setStore={setStore} selectedId={selectedDisciplineId} setSelectedId={setSelectedDisciplineId} />;
+  if (page === "notes" && localMode) return <LocalNotesPage store={store} setStore={setStore} disciplines={disciplines} />;
+
+  if (page === "disciplines" && !localMode) {
     const currentDisciplines = remoteDisciplines.filter((item) => item.semesterId === semesterId);
+    const selected = remoteDisciplines.find((item) => item.id === selectedDisciplineId) || null;
+    const disciplineNotes = remoteNotes.filter((note) => !note.archived && note.disciplineId === selectedDisciplineId);
+    if (selected) return <section className="workspace-page">
+      <header className="workspace-heading discipline-detail-heading"><div className="discipline-detail-title"><span className="workspace-discipline-large-mark" style={{ background: selected.color || "#BA74EB" }} /><div><span className="workspace-eyebrow">{remoteSemesters.find((item) => item.id === selected.semesterId)?.name || "SEMESTRE"}</span><h2>{selected.name}</h2><p>{selected.professor || "Professor não informado"}{selected.workloadHours ? ` · ${selected.workloadHours}h` : ""}{selected.location ? ` · ${selected.location}` : ""}</p></div></div><div className="workspace-actions compact-actions"><button className="tars-button subtle" onClick={() => setSelectedDisciplineId(null)}>← Todas as disciplinas</button><button className="tars-button subtle" onClick={() => { setRemoteEditing(selected.id); setRemoteFormOpen(true); setRemoteForm({ ...selected, workloadHours: selected.workloadHours || "" }); }}>Editar</button><button className="tars-button subtle" onClick={() => archiveDiscipline(selected)}>{selected.archived ? "Restaurar" : "Arquivar"}</button></div></header>
+      {remoteError && <p className="workspace-message error" role="alert">{remoteError}</p>}
+      <nav className="workspace-discipline-tabs" aria-label="Conteúdo da disciplina"><button className={detailTab === "overview" ? "active" : ""} onClick={() => setDetailTab("overview")}>Visão geral</button><button className={detailTab === "notes" ? "active" : ""} onClick={() => setDetailTab("notes")}>Anotações <small>{disciplineNotes.length}</small></button></nav>
+      {remoteFormOpen && <DisciplineForm form={remoteForm} semesters={remoteSemesters.filter((item) => item.status === "ACTIVE")} onChange={(key, value) => setRemoteForm((current) => ({ ...current, [key]: value }))} onSubmit={submitDiscipline} onCancel={() => { setRemoteEditing(null); setRemoteFormOpen(false); setRemoteForm({}); }} editing={Boolean(remoteEditing)} />}
+      {detailTab === "overview" ? <div className="workspace-grid"><article className="workspace-card"><span className="workspace-eyebrow">SOBRE A DISCIPLINA</span><h3>{selected.name}</h3><p>{selected.description || "Adicione uma descrição para guardar as informações importantes desta matéria."}</p>{selected.objectives && <p><strong>Objetivos:</strong> {selected.objectives}</p>}<div className="workspace-record-meta">{selected.professor && <span>Professora(o): {selected.professor}</span>}{selected.workloadHours && <span>Carga horária: {selected.workloadHours} horas</span>}{selected.location && <span>Sala: {selected.location}</span>}</div></article><article className="workspace-card"><span className="workspace-eyebrow">CADERNO</span><h3>{disciplineNotes.length} {disciplineNotes.length === 1 ? "anotação" : "anotações"}</h3><p>As anotações desta matéria ficam sincronizadas com sua conta TARS.</p><button className="tars-button primary" onClick={() => { setDetailTab("notes"); openNewNote(selected.id); }}>＋ Nova anotação</button></article></div> : <>
+        <div className="workspace-section-heading"><div><h3>Anotações</h3><p>Notas vinculadas a {selected.name}.</p></div>{!noteEditor && <button className="tars-button primary" onClick={() => openNewNote(selected.id)}>＋ Nova anotação</button>}</div>
+        {noteEditor ? <article className="workspace-card workspace-note-editor"><div className="workspace-note-top"><label className="workspace-field">Título<input autoFocus maxLength={200} value={noteEditor.title} onChange={(event) => updateNoteDraft({ title: event.target.value })} placeholder="Título da anotação" /></label><div className={`workspace-save-state ${noteSaveState}`}>{noteSaveState === "saving" ? "Salvando…" : noteSaveState === "error" ? "Erro ao salvar" : "Salvo na sua conta"}</div></div><label className="workspace-field">Tags<input value={(noteEditor.tags || []).join(", ")} onChange={(event) => updateNoteDraft({ tags: event.target.value.split(",").map((tag) => tag.trim()).filter(Boolean).slice(0, 30) })} placeholder="Ex.: prova, revisão" /></label><Suspense fallback={<div className="workspace-card">Abrindo o editor…</div>}><TarsRichTextEditor content={noteEditor.content || EMPTY_NOTE} onChange={(content) => updateNoteDraft({ content })} /></Suspense><div className="workspace-actions"><button className="tars-button primary" onClick={closeNote}>Concluir</button>{noteEditor.id && <button className="tars-button subtle" onClick={() => noteAction(noteEditor, "pin", !noteEditor.pinned)}>{noteEditor.pinned ? "Desafixar" : "Fixar"}</button>}<button className="tars-button subtle" onClick={closeNote}>Voltar às anotações</button></div></article> : remoteLoading ? <p className="workspace-hint">Carregando anotações…</p> : disciplineNotes.length ? <div className="workspace-note-grid">{disciplineNotes.map((note) => <article className="workspace-card workspace-note-card" key={note.id}><div className="workspace-note-card-head"><div><span className="workspace-eyebrow">{note.pinned ? "FIXADA" : "ANOTAÇÃO"}</span><h3>{note.title}</h3></div><button className="workspace-icon-action" aria-label={note.pinned ? "Desafixar" : "Fixar"} onClick={() => noteAction(note, "pin", !note.pinned)}>{note.pinned ? "★" : "☆"}</button></div><p>{note.content?.content?.map((block) => block.content?.map((part) => part.text || "").join("") || "").join(" · ").slice(0, 180) || "Anotação vazia"}</p><div className="workspace-record-meta"><span>Atualizada {new Date(note.updatedAt).toLocaleDateString("pt-BR")}</span></div><div className="workspace-actions"><button className="tars-button subtle" onClick={() => openNote(note)}>Abrir</button><button className="tars-button subtle" onClick={() => noteAction(note, "duplicate")}>Duplicar</button><button className="tars-button subtle" onClick={() => noteAction(note, "archive", true)}>Arquivar</button></div></article>)}</div> : <div className="workspace-empty">Esta disciplina ainda não tem anotações. Comece seu caderno com os conceitos da primeira aula.</div>}
+      </>}
+    </section>;
     return <section className="workspace-page">
       <header className="workspace-heading"><div><span className="workspace-eyebrow">CENTRAL UNIVERSITÁRIA</span><h2>Disciplinas</h2><p>Dados associados à sua conta e salvos no banco do TARS.</p></div><div className="workspace-actions compact-actions">{apiUser && <span className="workspace-user-chip">{apiUser.displayName}</span>}<button className="tars-button subtle" onClick={signOut}>Sair</button>{semesterId && <button className="tars-button primary" onClick={() => { setRemoteEditing(null); setRemoteFormOpen(true); setRemoteForm({ semesterId, color: "#BA74EB" }); }}>＋ Nova disciplina</button>}</div></header>
       {remoteError && <p className="workspace-message error" role="alert">{remoteError}</p>}
@@ -343,11 +378,11 @@ export default function WorkspaceModule({ page, theme, onThemeChange, calendarCo
         <article className="workspace-card"><h3>Sobre seus dados</h3><p>Arquivar uma disciplina preserva as anotações e materiais relacionados. Você pode restaurá-la a qualquer momento.</p><div className="workspace-record-meta">{apiUser?.course && <span>{apiUser.course}</span>}{apiUser?.institution && <span>{apiUser.institution}</span>}</div></article>
       </div>
       {remoteFormOpen && <DisciplineForm form={remoteForm} semesters={remoteSemesters.filter((item) => item.status === "ACTIVE")} onChange={(key, value) => setRemoteForm((current) => ({ ...current, [key]: value }))} onSubmit={submitDiscipline} onCancel={() => { setRemoteEditing(null); setRemoteFormOpen(false); setRemoteForm({}); }} editing={Boolean(remoteEditing)} />}
-      {!remoteSemesters.length && !remoteLoading ? <div className="workspace-empty">Crie seu primeiro semestre para cadastrar disciplinas.</div> : currentDisciplines.length ? <div className="workspace-discipline-grid">{currentDisciplines.map((item) => <article className={`workspace-card workspace-discipline ${item.archived ? "archived" : ""}`} key={item.id} style={{ "--discipline-color": item.color }}><span className="workspace-discipline-mark"/><div className="workspace-record-copy"><strong>{item.name}</strong><div className="workspace-record-meta">{item.professor && <span>{item.professor}</span>}{item.workloadHours && <span>{item.workloadHours}h</span>}{item.location && <span>{item.location}</span>}{item.archived && <span>Arquivada</span>}</div>{item.description && <p>{item.description}</p>}{item.objectives && <p><b>Objetivos:</b> {item.objectives}</p>}</div><div className="workspace-actions compact-actions"><button className="tars-button subtle" onClick={() => { setRemoteEditing(item.id); setRemoteFormOpen(true); setRemoteForm({ ...item, workloadHours: item.workloadHours || "" }); }}>Editar</button><button className="tars-button subtle" onClick={() => archiveDiscipline(item)}>{item.archived ? "Restaurar" : "Arquivar"}</button></div></article>)}</div> : !remoteLoading && remoteSemesters.length ? <div className="workspace-empty">Nenhuma disciplina neste semestre ainda.</div> : null}
+      {!remoteSemesters.length && !remoteLoading ? <div className="workspace-empty">Crie seu primeiro semestre para cadastrar disciplinas.</div> : currentDisciplines.length ? <div className="workspace-discipline-grid">{currentDisciplines.map((item) => <article className={`workspace-card workspace-discipline ${item.archived ? "archived" : ""}`} key={item.id} style={{ "--discipline-color": item.color }}><span className="workspace-discipline-mark"/><div className="workspace-record-copy"><button className="workspace-discipline-open" onClick={() => { setSelectedDisciplineId(item.id); setDetailTab("overview"); }}>{item.name}</button><div className="workspace-record-meta">{item.professor && <span>{item.professor}</span>}{item.workloadHours && <span>{item.workloadHours}h</span>}{item.location && <span>{item.location}</span>}{item.archived && <span>Arquivada</span>}</div>{item.description && <p>{item.description}</p>}{item.objectives && <p><b>Objetivos:</b> {item.objectives}</p>}</div><div className="workspace-actions compact-actions"><button className="tars-button subtle" onClick={() => { setRemoteEditing(item.id); setRemoteFormOpen(true); setRemoteForm({ ...item, workloadHours: item.workloadHours || "" }); }}>Editar</button><button className="tars-button subtle" onClick={() => archiveDiscipline(item)}>{item.archived ? "Restaurar" : "Arquivar"}</button></div></article>)}</div> : !remoteLoading && remoteSemesters.length ? <div className="workspace-empty">Nenhuma disciplina neste semestre ainda.</div> : null}
     </section>;
   }
 
-  if (page === "notes") {
+  if (page === "notes" && !localMode) {
     const filtered = remoteNotes.filter((note) => !noteSearch.trim() || `${note.title} ${note.tags.join(" ")} ${JSON.stringify(note.content)}`.toLocaleLowerCase("pt-BR").includes(noteSearch.trim().toLocaleLowerCase("pt-BR")));
     return <section className="workspace-page">
       <header className="workspace-heading"><div><span className="workspace-eyebrow">CADERNO DIGITAL</span><h2>Anotações</h2><p>Editor rico, vínculo com disciplinas e salvamento automático na sua conta.</p></div><div className="workspace-actions compact-actions">{apiUser && <span className="workspace-user-chip">{apiUser.displayName}</span>}{!noteEditor && <><button className="tars-button subtle" onClick={() => setNotesArchived(!notesArchived)}>{notesArchived ? "Ver ativas" : "Ver arquivadas"}</button><button className="tars-button primary" onClick={openNewNote}>＋ Nova anotação</button></>}<button className="tars-button subtle" onClick={signOut}>Sair</button></div></header>
@@ -392,14 +427,97 @@ export default function WorkspaceModule({ page, theme, onThemeChange, calendarCo
   return <section className="workspace-page">
     <header className="workspace-heading"><div><h2>{pageTitle}</h2><p>{config.subtitle}</p></div>{!editing && <button className="tars-button primary" onClick={openNew}>＋ Adicionar</button>}</header>
     {message && <p className="workspace-message" role="status">{message}</p>}
-    {(editing || form.id === undefined && Object.keys(form).length > 0) && <ModuleForm config={config} form={form} editing={editing} onChange={updateField} onSave={save} onCancel={() => { setEditing(null); setForm({}); }} />}
+    {(editing || form.id === undefined && Object.keys(form).length > 0) && <ModuleForm config={config} form={form} editing={editing} onChange={updateField} subjectOptions={subjectOptions} onSave={save} onCancel={() => { setEditing(null); setForm({}); }} />}
     {page === "study" && <div className="workspace-study-summary">Total estudado: <strong>{Math.floor(totalStudyMinutes / 60)}h {totalStudyMinutes % 60}min</strong></div>}
     {page === "timetable" ? <Timetable items={records} onEdit={openEdit} onRemove={remove} /> : <Records items={records} kind={page} onEdit={openEdit} onRemove={remove} />}
   </section>;
 }
 
-function ModuleForm({ config, form, editing, onChange, onSave, onCancel }) {
-  return <form className="workspace-form" onSubmit={onSave}><div className="workspace-form-grid">{config.fields.map((field) => <Field key={field[0]} field={field} value={form[field[0]]} onChange={onChange} />)}</div><div className="workspace-actions"><button className="tars-button primary">{editing ? "Salvar alterações" : "Salvar"}</button><button type="button" className="tars-button subtle" onClick={onCancel}>Cancelar</button></div></form>;
+function LocalDisciplineArea({ disciplines, store, setStore, selectedId, setSelectedId }) {
+  const [disciplineForm, setDisciplineForm] = useState(null);
+  const [editingDiscipline, setEditingDiscipline] = useState(null);
+  const [section, setSection] = useState("notes");
+  const [recordForm, setRecordForm] = useState(null);
+  const [editingRecord, setEditingRecord] = useState(null);
+  const [noteDraft, setNoteDraft] = useState(null);
+  const [error, setError] = useState("");
+  const selected = disciplines.find((item) => item.id === selectedId);
+  const subjectOptions = disciplines.map((item) => item.name).filter(Boolean).sort((a, b) => a.localeCompare(b, "pt-BR"));
+  const sections = [{ id: "notes", label: "Anotações" }, { id: "materials", label: "Materiais" }, { id: "assessments", label: "Provas e trabalhos" }, { id: "timetable", label: "Grade de aulas" }, { id: "study", label: "Estudos e revisões" }, { id: "grades", label: "Notas e frequência" }];
+
+  const saveDiscipline = (event) => {
+    event.preventDefault();
+    const row = { ...disciplineForm, id: editingDiscipline || id(), name: disciplineForm.name.trim() };
+    setStore((current) => ({ ...current, disciplines: editingDiscipline ? current.disciplines.map((item) => item.id === editingDiscipline ? row : item) : [...current.disciplines, row].sort((a, b) => a.name.localeCompare(b.name, "pt-BR")) }));
+    setDisciplineForm(null); setEditingDiscipline(null); setError("");
+  };
+  const startRecord = () => {
+    const now = new Date(); const date = new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+    setEditingRecord(null); setRecordForm({ subject: selected.name, date, status: "Planejada" }); setError("");
+  };
+  const saveRecord = async (event) => {
+    event.preventDefault();
+    const row = { ...recordForm, id: editingRecord || id(), updatedAt: new Date().toISOString() };
+    if (row.file instanceof File) {
+      if (row.file.size > 256 * 1024) { setError("Escolha um arquivo de até 256 KB."); return; }
+      row.fileName = row.file.name;
+      row.fileData = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(row.file); });
+      delete row.file;
+    }
+    setStore((current) => ({ ...current, [section]: editingRecord ? current[section].map((item) => item.id === editingRecord ? row : item) : [row, ...current[section]] }));
+    setRecordForm(null); setEditingRecord(null); setError("");
+  };
+  const saveNote = () => {
+    if (!noteDraft) return;
+    const row = { ...noteDraft, id: noteDraft.id || id(), disciplineId: selected.id, title: noteDraft.title.trim() || "Anotação sem título", updatedAt: new Date().toISOString() };
+    setStore((current) => ({ ...current, notes: row.id && current.notes.some((item) => item.id === row.id) ? current.notes.map((item) => item.id === row.id ? row : item) : [row, ...current.notes] }));
+    setNoteDraft(null);
+  };
+  const removeRow = (collection, row) => {
+    if (!window.confirm(`Excluir “${row.name || row.title || "este registro"}”?`)) return;
+    setStore((current) => ({ ...current, [collection]: current[collection].filter((item) => item.id !== row.id) }));
+  };
+
+  if (!selected) return <section className="workspace-page">
+    <header className="workspace-heading"><div><span className="workspace-eyebrow">CENTRAL UNIVERSITÁRIA</span><h2>Disciplinas</h2><p>Escolha uma cor para cada matéria. Abra uma disciplina para ver suas anotações, aulas e avaliações.</p></div>{!disciplineForm && <button className="tars-button primary" onClick={() => { setEditingDiscipline(null); setDisciplineForm({ name: "", professor: "", workload: "", color: "#BA74EB" }); }}>＋ Nova disciplina</button>}</header>
+    {error && <p className="workspace-message error" role="alert">{error}</p>}
+    {disciplineForm && <form className="workspace-form" onSubmit={saveDiscipline}><h3>{editingDiscipline ? "Editar disciplina" : "Nova disciplina"}</h3><div className="workspace-form-grid"><label className="workspace-field">Nome<input autoFocus required maxLength={140} value={disciplineForm.name || ""} onChange={(event) => setDisciplineForm({ ...disciplineForm, name: event.target.value })} /></label><label className="workspace-field">Professor(a)<input maxLength={140} value={disciplineForm.professor || ""} onChange={(event) => setDisciplineForm({ ...disciplineForm, professor: event.target.value })} /></label><label className="workspace-field">Carga horária (h)<input type="number" min="1" max="2000" value={disciplineForm.workload || ""} onChange={(event) => setDisciplineForm({ ...disciplineForm, workload: event.target.value })} /></label><label className="workspace-field workspace-color-field">Cor da disciplina<input type="color" value={disciplineForm.color || "#BA74EB"} onChange={(event) => setDisciplineForm({ ...disciplineForm, color: event.target.value })} /><span className="workspace-color-preview" style={{ background: disciplineForm.color || "#BA74EB" }}>Prévia</span></label></div><div className="workspace-actions"><button className="tars-button primary">{editingDiscipline ? "Salvar alterações" : "Adicionar disciplina"}</button><button type="button" className="tars-button subtle" onClick={() => { setDisciplineForm(null); setEditingDiscipline(null); }}>Cancelar</button></div></form>}
+    {disciplines.length ? <div className="workspace-discipline-grid">{disciplines.map((item) => <article className="workspace-card workspace-discipline" key={item.id} style={{ "--discipline-color": item.color || "#BA74EB" }}><span className="workspace-discipline-mark"/><div className="workspace-record-copy"><button className="workspace-discipline-open" onClick={() => { setSelectedId(item.id); setSection("notes"); }}>{item.name}</button><div className="workspace-record-meta">{item.professor && <span>{item.professor}</span>}{item.workload && <span>{item.workload}h</span>}<span>{(store.notes || []).filter((note) => note.disciplineId === item.id && !note.archived).length} anotações</span></div></div><div className="workspace-actions compact-actions"><button className="tars-button subtle" onClick={() => { setEditingDiscipline(item.id); setDisciplineForm({ ...item }); }}>Editar</button><button className="tars-button subtle" onClick={() => removeRow("disciplines", item)}>Excluir</button></div></article>)}</div> : <div className="workspace-empty">Cadastre sua primeira disciplina para organizar tudo em um só lugar.</div>}
+  </section>;
+
+  const notes = (store.notes || []).filter((item) => item.disciplineId === selected.id && !item.archived);
+  const records = (store[section] || []).filter((item) => item.subject === selected.name);
+  const counts = (key) => key === "notes" ? notes.length : (store[key] || []).filter((item) => item.subject === selected.name).length;
+  return <section className="workspace-page">
+    <header className="workspace-heading discipline-detail-heading"><div className="discipline-detail-title"><span className="workspace-discipline-large-mark" style={{ background: selected.color || "#BA74EB" }} /><div><span className="workspace-eyebrow">DISCIPLINA</span><h2>{selected.name}</h2><p>{selected.professor || "Seu espaço de aula"}{selected.workload ? ` · ${selected.workload}h` : ""}</p></div></div><button className="tars-button subtle" onClick={() => { setSelectedId(null); setNoteDraft(null); setRecordForm(null); }}>← Todas as disciplinas</button></header>
+    <nav className="workspace-discipline-tabs" aria-label="Conteúdo da disciplina">{sections.map((item) => <button key={item.id} className={section === item.id ? "active" : ""} onClick={() => { setSection(item.id); setRecordForm(null); setNoteDraft(null); }}><span>{item.label}</span><small>{counts(item.id)}</small></button>)}</nav>
+    {error && <p className="workspace-message error" role="alert">{error}</p>}
+    {section === "notes" ? noteDraft ? <article className="workspace-card workspace-note-editor"><div className="workspace-note-top"><label className="workspace-field">Título<input autoFocus maxLength={200} value={noteDraft.title} onChange={(event) => setNoteDraft({ ...noteDraft, title: event.target.value })} placeholder="Título da anotação" /></label><span className="workspace-save-state saved">Salvo neste dispositivo</span></div><Suspense fallback={<div className="workspace-card">Abrindo o editor…</div>}><TarsRichTextEditor content={noteDraft.content || EMPTY_NOTE} onChange={(content) => setNoteDraft((current) => ({ ...current, content }))} /></Suspense><div className="workspace-actions"><button className="tars-button primary" onClick={saveNote}>Salvar anotação</button><button className="tars-button subtle" onClick={() => setNoteDraft(null)}>Cancelar</button></div></article> : <><div className="workspace-section-heading"><div><h3>Anotações</h3><p>Anotações vinculadas a {selected.name}.</p></div><button className="tars-button primary" onClick={() => setNoteDraft({ id: null, title: "", content: EMPTY_NOTE, tags: [], archived: false })}>＋ Nova anotação</button></div>{notes.length ? <div className="workspace-note-grid">{notes.map((note) => <article className="workspace-card workspace-note-card" key={note.id}><span className="workspace-eyebrow">ANOTAÇÃO</span><h3>{note.title}</h3><p>{note.content?.content?.map((block) => block.content?.map((part) => part.text || "").join("") || "").join(" · ").slice(0, 180) || "Anotação vazia"}</p><div className="workspace-actions"><button className="tars-button subtle" onClick={() => setNoteDraft(note)}>Abrir</button><button className="tars-button subtle" onClick={() => removeRow("notes", note)}>Excluir</button></div></article>)}</div> : <div className="workspace-empty">Ainda não há anotações para esta disciplina.</div>}</> : <>
+      <div className="workspace-section-heading"><div><h3>{sections.find((item) => item.id === section)?.label}</h3><p>Registros organizados por disciplina.</p></div>{!recordForm && <button className="tars-button primary" onClick={startRecord}>＋ Adicionar</button>}</div>
+      {recordForm && <>{error && <p className="workspace-message error">{error}</p>}<ModuleForm config={MODULES[section]} form={recordForm} editing={editingRecord} subjectOptions={subjectOptions} onChange={(key, value) => setRecordForm((current) => ({ ...current, [key]: value }))} onSave={saveRecord} onCancel={() => { setRecordForm(null); setEditingRecord(null); }} /></>}
+      {section === "timetable" ? <Timetable items={records} onEdit={(item) => { setEditingRecord(item.id); setRecordForm({ ...item }); }} onRemove={removeRow} /> : <Records items={records} kind={section} onEdit={(item) => { setEditingRecord(item.id); setRecordForm({ ...item }); }} onRemove={removeRow} />}
+    </>}
+  </section>;
+}
+
+function LocalNotesPage({ store, setStore, disciplines }) {
+  const [draft, setDraft] = useState(null);
+  const [search, setSearch] = useState("");
+  const [archived, setArchived] = useState(false);
+  const rows = (store.notes || []).filter((note) => Boolean(note.archived) === archived && `${note.title} ${note.tags?.join(" ") || ""} ${note.content?.content?.map((block) => block.content?.map((part) => part.text || "").join("") || "").join(" ") || ""}`.toLocaleLowerCase("pt-BR").includes(search.trim().toLocaleLowerCase("pt-BR")));
+  const save = () => {
+    if (!draft) return;
+    const note = { ...draft, id: draft.id || id(), title: draft.title.trim() || "Anotação sem título", updatedAt: new Date().toISOString() };
+    setStore((current) => ({ ...current, notes: current.notes.some((item) => item.id === note.id) ? current.notes.map((item) => item.id === note.id ? note : item) : [note, ...current.notes] })); setDraft(null);
+  };
+  const remove = (note) => { if (window.confirm(`Excluir “${note.title}”?`)) setStore((current) => ({ ...current, notes: current.notes.filter((item) => item.id !== note.id) })); };
+  return <section className="workspace-page"><header className="workspace-heading"><div><span className="workspace-eyebrow">CADERNO DIGITAL</span><h2>Anotações</h2><p>Notas vinculadas às suas disciplinas.</p></div>{!draft && <div className="workspace-actions"><button className="tars-button subtle" onClick={() => setArchived(!archived)}>{archived ? "Ver ativas" : "Ver arquivadas"}</button><button className="tars-button primary" onClick={() => setDraft({ title: "", content: EMPTY_NOTE, disciplineId: "", tags: [], archived: false })}>＋ Nova anotação</button></div>}</header>
+    {draft ? <article className="workspace-card workspace-note-editor"><label className="workspace-field">Título<input autoFocus maxLength={200} value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} /></label><div className="workspace-form-grid"><label className="workspace-field">Disciplina<select value={draft.disciplineId || ""} onChange={(event) => setDraft({ ...draft, disciplineId: event.target.value })}><option value="">Anotação geral</option>{disciplines.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label><label className="workspace-field">Tags<input value={(draft.tags || []).join(", ")} onChange={(event) => setDraft({ ...draft, tags: event.target.value.split(",").map((tag) => tag.trim()).filter(Boolean) })} /></label></div><Suspense fallback={<div className="workspace-card">Abrindo o editor…</div>}><TarsRichTextEditor content={draft.content || EMPTY_NOTE} onChange={(content) => setDraft((current) => ({ ...current, content }))} /></Suspense><div className="workspace-actions"><button className="tars-button primary" onClick={save}>Salvar anotação</button><button className="tars-button subtle" onClick={() => setDraft(null)}>Cancelar</button></div></article> : <><label className="workspace-field workspace-note-search">Pesquisar anotações<input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Título, conteúdo ou tag" /></label>{rows.length ? <div className="workspace-note-grid">{rows.map((note) => <article className="workspace-card workspace-note-card" key={note.id}><div className="workspace-note-card-head"><div><span className="workspace-eyebrow">{note.pinned ? "FIXADA" : note.disciplineId ? "DISCIPLINA" : "GERAL"}</span><h3>{note.title}</h3></div></div><div className="workspace-record-meta">{note.disciplineId && <span>{disciplines.find((item) => item.id === note.disciplineId)?.name || "Disciplina"}</span>}{(note.tags || []).map((tag) => <span key={tag}>{tag}</span>)}</div><div className="workspace-actions"><button className="tars-button subtle" onClick={() => setDraft(note)}>Abrir</button><button className="tars-button subtle" onClick={() => setStore((current) => ({ ...current, notes: current.notes.map((item) => item.id === note.id ? { ...item, archived: !item.archived } : item) }))}>{archived ? "Restaurar" : "Arquivar"}</button><button className="tars-button subtle" onClick={() => remove(note)}>Excluir</button></div></article>)}</div> : <div className="workspace-empty">{archived ? "Nenhuma anotação arquivada." : "Seu caderno começa com uma nova anotação."}</div>}</>}
+  </section>;
+}
+
+function ModuleForm({ config, form, editing, onChange, onSave, onCancel, subjectOptions = [] }) {
+  return <form className="workspace-form" onSubmit={onSave}><div className="workspace-form-grid">{config.fields.map((field) => <Field key={field[0]} field={field} value={form[field[0]]} onChange={onChange} subjectOptions={subjectOptions} />)}</div><div className="workspace-actions"><button className="tars-button primary">{editing ? "Salvar alterações" : "Salvar"}</button><button type="button" className="tars-button subtle" onClick={onCancel}>Cancelar</button></div></form>;
 }
 
 function DisciplineForm({ form, semesters, onChange, onSubmit, onCancel, editing }) {

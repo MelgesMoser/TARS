@@ -23,18 +23,18 @@ Do not put OAuth client secrets, Google API keys, or service account credentials
 
 ## Firebase Hosting
 
-TARS uses the separate Firebase project `tars-5d82f` and the clean Hosting site ID `tars-universidade`. Its public address is `https://tars-universidade.web.app`. Deploy with `npm run deploy` from an authenticated Firebase CLI session.
+TARS uses the separate Firebase project `tars-5d82f` and the clean Hosting site ID `tars-academico-mel`. Its public address is `https://tars-academico-mel.web.app`. Deploy with `npm run deploy` from an authenticated Firebase CLI session.
 
-Add `https://tars-universidade.web.app` and your local development origin (usually `http://localhost:5173`) as authorized JavaScript origins for the Google OAuth client. The current public Google client ID belongs to Google Cloud project `35559097576`; enable Calendar API and manage its OAuth test users in that project.
+Add `https://tars-academico-mel.web.app` and your local development origin (usually `http://localhost:5173`) as authorized JavaScript origins for the Google OAuth client. The current public Google client ID belongs to Google Cloud project `35559097576`; enable Calendar API and manage its OAuth test users in that project.
 
 ## Firebase data sync
 
-Some early workspace modules still use local browser storage with optional private Firestore synchronization. The current authentication, profile, semester, discipline, and rich note paths are moving to the Spring Boot API and MySQL; that API still needs to be deployed and pointed to with `VITE_API_BASE_URL` before those modules can work on the public site.
+Calendar authorization uses Google Identity Services; TARS account data uses a separate Spring Boot account. Disciplines and rich notes use the account-backed API by default. `VITE_LOCAL_DEMO_MODE=true` opts into a browser-only preview for those two modules; it is not appropriate for personal data. Other planning modules are still browser-local and need API persistence before they meet the full product requirements.
 
 ## API progress
 
-`backend/` contains the Spring Boot API for account registration and login, profile, semester and discipline management, and versioned rich notes. It uses MySQL, Flyway, BCrypt password hashes, short-lived signed access tokens, and rotating HttpOnly refresh-token cookies. The account, discipline, and note screens consume this API. The API has not been deployed yet. Configure `TARS_DATABASE_URL`, `TARS_DATABASE_USER`, `TARS_DATABASE_PASSWORD`, `TARS_JWT_SECRET` (at least 32 bytes), and `TARS_ALLOWED_ORIGINS` before running it. In this environment, Maven can use Windows' trusted roots with `MAVEN_OPTS='-Djavax.net.ssl.trustStore=NONE -Djavax.net.ssl.trustStoreType=Windows-ROOT'`.
+`backend/` contains the Spring Boot API for account registration and login, profile, semester and discipline management, and versioned rich notes. It uses MySQL, Flyway, BCrypt password hashes, short-lived signed access tokens, and rotating HttpOnly refresh-token cookies. Discipline detail pages and rich notes consume this API. The API has not been deployed yet, so account-backed features are not available on the public site until an API and MySQL database are configured. Configure `TARS_DATABASE_URL`, `TARS_DATABASE_USER`, `TARS_DATABASE_PASSWORD`, `TARS_JWT_SECRET` (at least 32 bytes), and `TARS_ALLOWED_ORIGINS` before running it. In this environment, Maven can use Windows' trusted roots with `MAVEN_OPTS='-Djavax.net.ssl.trustStore=NONE -Djavax.net.ssl.trustStoreType=Windows-ROOT'`.
 
 ## Product roadmap
 
-The connected-calendar workspace is the first implementation slice. The remaining specification includes connecting the API to the frontend, profile and university/discipline management, rich notes, study materials, academic performance, study sessions, and other modules. Those features are still in progress and are not represented as complete.
+The connected-calendar workspace, account foundation, profile endpoint, semester and discipline management, and rich notes are implemented. Persistent materials, academic performance, study sessions, AI integration, and several remaining modules are still in progress and are not represented as complete.
